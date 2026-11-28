@@ -1,0 +1,2208 @@
+<!doctype html>
+<html lang="ja">
+<head><meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>＆Livin 配置検討</title>
+<script>if (location.search.includes('raf=timer')) window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 30);</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","3d-tiles-renderer":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.4.28/build/index.js","3d-tiles-renderer/plugins":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.4.28/build/index.plugins.js","@mapbox/vector-tile":"https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.3/+esm","pbf":"https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm","pmtiles":"https://cdn.jsdelivr.net/npm/pmtiles@3.2.1/+esm","polygon-clipping":"https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/+esm"}}</script>
+<style>
+:root{--bg:#f4f2ee;--panel:#fff;--ink:#2b2b2b;--sub:#6b6b6b;--line:#ddd8cf;--acc:#4a5a6a;--acc2:#7a8d6a;--ng:#c0392b;--ok:#2e7d4f;--room:#e8dcc0;--court:#cfd6d9}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Noto Sans JP","Yu Gothic UI","Hiragino Sans",sans-serif;font-size:13px}
+#app{display:flex;height:100vh}
+#side{width:370px;min-width:370px;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line)}
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{padding:12px 14px 8px;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:16px;letter-spacing:.05em}
+header .s{color:var(--sub);font-size:11px;margin-top:2px}
+details{border-bottom:1px solid var(--line)}
+summary{padding:10px 14px;font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::after{content:"＋";color:var(--sub)}
+details[open] summary::after{content:"－"}
+.sec{padding:0 14px 12px}
+.row{display:flex;gap:6px;align-items:center;margin:5px 0;flex-wrap:wrap}
+.row label{color:var(--sub);min-width:84px}
+input[type=number],input[type=text],select,textarea{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink)}
+input[type=number]{width:72px}
+input[type=text]{flex:1;min-width:0}
+textarea{width:100%;height:90px;font-family:Consolas,monospace;font-size:12px}
+button{font:inherit;padding:5px 10px;border:1px solid var(--acc);background:#fff;color:var(--acc);border-radius:4px;cursor:pointer}
+button:hover{background:#eef1f4}
+button.pri{background:var(--acc);color:#fff}
+button.pri:hover{background:#3a4856}
+button.on{background:var(--acc2);border-color:var(--acc2);color:#fff}
+.note{color:var(--sub);font-size:11px;line-height:1.55;margin:4px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:3px 2px;text-align:left}
+.tbl input[type=number]{width:56px}
+.card{border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin:6px 0;background:#fbfaf7}
+.card h4{margin:0 0 4px;font-size:12px}
+#planThumb{width:100%;border:1px solid var(--line);border-radius:4px;background:#fff;margin-top:4px;cursor:zoom-in}
+#bar{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+#bar .sp{flex:1}
+#views{flex:1;display:flex;min-height:0;position:relative}
+#v2,#v3{position:relative;flex:1;min-width:0}
+#c2{width:100%;height:100%;display:block;background:#eef0ea;touch-action:none}
+#v3 canvas{display:block}
+.hint{position:absolute;left:10px;bottom:8px;background:rgba(255,255,255,.88);padding:4px 8px;border-radius:4px;font-size:11px;color:var(--sub);pointer-events:none;max-width:70%}
+#modeTip{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#334;color:#fff;padding:6px 12px;border-radius:16px;font-size:12px;display:none}
+#compass{position:absolute;right:12px;top:12px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.9);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+#compass div{font-weight:700;color:var(--ng);transition:none}
+#camBtns{position:absolute;left:10px;top:10px;display:flex;gap:4px;flex-wrap:wrap;max-width:60%}
+#camBtns button{background:rgba(255,255,255,.92);padding:3px 8px;font-size:12px}
+#surrBox{position:absolute;left:10px;top:44px;max-width:min(420px,60%);font-size:12px}
+#surrSt{display:inline-block;background:rgba(255,255,255,.92);padding:3px 8px;border-radius:4px;color:var(--acc)}
+#surrSt:empty{display:none}
+#gkeyBox{display:none!important}
+#aiBox{background:rgba(255,255,255,.97);padding:8px 10px;border-radius:6px;margin-top:4px;box-shadow:0 2px 8px rgba(0,0,0,.15);width:min(460px,80vw)}
+#surrBox{max-width:none}
+#attr{position:absolute;right:12px;bottom:44px;background:rgba(255,255,255,.85);font-size:10px;padding:2px 6px;border-radius:3px;max-width:60%;text-align:right}
+#attr:empty{display:none}
+#sunBox{position:absolute;right:12px;bottom:10px;background:rgba(255,255,255,.92);padding:6px 8px;border-radius:6px;font-size:12px;display:flex;gap:6px;align-items:center}
+#res{padding:10px 14px;background:#fbfaf7;border-bottom:1px solid var(--line)}
+#res .grid{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px}
+#res .grid div:nth-child(odd){color:var(--sub)}
+#msgs{margin-top:6px}
+#msgs div{font-size:12px;padding:3px 6px;border-radius:3px;margin:2px 0}
+#msgs .ng{background:#fbe9e7;color:var(--ng)}
+#msgs .ok{background:#e8f5ec;color:var(--ok)}
+#msgs .info{background:#eef1f4;color:var(--acc)}
+#zoomImg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:9}
+#zoomImg img{max-width:92vw;max-height:92vh;background:#fff}
+.hide{display:none!important}
+@media print{#side,#bar{display:none}#app{height:auto}}
+#fitModal{position:fixed;inset:0;background:rgba(30,30,30,.55);display:none;z-index:20;overflow:auto}
+#fitModal.on{display:block}
+#fitPanel{background:var(--panel);max-width:1180px;margin:24px auto;border-radius:10px;padding:16px 18px}
+#fitPanel h2{margin:0 0 4px;font-size:18px}
+#fitGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:10px}
+.fcard{border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff;cursor:pointer}
+.fcard:hover{border-color:var(--acc);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.fcard.ng{opacity:.55;cursor:default}
+.fcard canvas{width:100%;height:auto;display:block;background:#f4f2ee;border-radius:4px}
+.fcard .t{font-weight:700;font-size:14px;margin:6px 0 2px}
+.fcard .k{font-size:12px;color:var(--sub);line-height:1.6}
+.badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;margin-left:4px}
+.badge.ok{background:#e8f5ec;color:var(--ok)}.badge.warn{background:#fff4dc;color:#9a6a00}.badge.ng{background:#fbe9e7;color:var(--ng)}
+body.present #side{display:none}
+#presentCard{position:absolute;left:12px;top:12px;background:rgba(255,255,255,.95);border-radius:10px;padding:12px 16px;box-shadow:0 2px 10px rgba(0,0,0,.12);display:none;min-width:260px;z-index:3}
+body.present #presentCard{display:block}
+#presentCard .big{font-size:22px;font-weight:700;letter-spacing:.02em}
+#presentCard .row2{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px;margin-top:6px}
+#presentCard .row2 div:nth-child(odd){color:var(--sub)}
+body.present #v3 #camBtns{top:auto;bottom:44px}
+</style>
+</head>
+<body>
+<div id="app">
+<aside id="side">
+  <header><h1>＆Livin 配置検討</h1><div class="s">土地にプランを置いて、駐車場・中庭・境界との距離を確かめる</div></header>
+  <div id="res"></div>
+
+  <details open id="dLand"><summary>1. 土地</summary><div class="sec">
+    <div class="row"><label>入力のしかた</label>
+      <select id="landMode"><option value="map">住所・Googleマップから</option><option value="rect">長方形で入れる</option><option value="image">公図・区画図の画像から</option><option value="pts">頂点の座標を入れる</option></select></div>
+    <div id="lmRect" class="hide">
+      <div class="row"><label>間口（道路側）</label><input type="number" id="lrW" value="15" step="0.1"> m</div>
+      <div class="row"><label>奥行</label><input type="number" id="lrD" value="20" step="0.1"> m</div>
+      <div class="row"><label>道路の方位</label><select id="lrRoad"><option value="S">南</option><option value="N">北</option><option value="E">東</option><option value="W">西</option></select>
+        <label style="min-width:auto">角地</label><select id="lrCorner"><option value="">なし</option><option value="N">北</option><option value="S">南</option><option value="E">東</option><option value="W">西</option></select></div>
+      <div class="row"><button class="pri" id="lrMake">この大きさで土地を作る</button></div>
+    </div>
+    <div id="lmMap">
+      <div class="row"><input type="text" id="mapQ" placeholder="住所 / GoogleマップのURL / 緯度,経度"></div>
+      <div class="row"><button class="pri" id="mapGo">土地を読み込む</button><button id="pickFude">区画を選び直す</button><button id="traceMap">敷地をなぞる</button></div>
+      <div class="row"><label>下の地図</label><select id="mapLayer"><option value="none">なし（区画と建物だけ）</option><option value="pale">淡色地図</option><option value="std">標準地図</option><option value="seamlessphoto">航空写真</option></select></div>
+      <div class="note" id="fudeSt"></div>
+      <div class="note">住所かGoogleマップのリンクを入れると、法務省の登記所備付地図からその場所の区画（筆）を読み、土地の形・寸法・道路に面した辺と幅員を自動で入れます。周りの建物・道路も読み込み、3Dに模型で出します。隣の区画とまとめた土地は「区画を選び直す」で区画をクリックして足し引きします。登記所備付地図は精度が区画によって違い、地図のない所もあります。寸法は測量図で確かめてください（なぞって入れることもできます）。<br>アットホーム等の物件ページはこのツールから直接読めません。住所を入れるか、区画図を画像で保存して「公図・区画図の画像から」を使ってください。Googleマップの共有リンク（maps.app.goo.gl）は、同じフォルダの「配置検討ツールを開く.bat」から開いたときにそのまま使えます。</div>
+    </div>
+    <div id="lmImage" class="hide">
+      <div class="row"><input type="file" id="imgFile" accept="image/*,.pdf"></div>
+      <div class="row"><button id="calib">縮尺を合わせる（2点＋長さ）</button><button id="traceImg">敷地をなぞる</button></div>
+      <div class="row"><label>北の向き</label><input type="range" id="imgRot" min="-180" max="180" value="0" step="0.5" style="flex:1"><input type="number" id="imgRotN" value="0" step="0.5" style="width:60px">°</div>
+      <div class="row"><label>濃さ</label><input type="range" id="imgOp" min="0.1" max="1" value="0.75" step="0.05" style="flex:1"></div>
+      <div class="note">画像（PNG・JPG。PDFは画像にしてから）を読み込み、寸法の分かる2点をクリックして長さ（m）を入れると縮尺が合います。公図は精度が低いので、測量図があれば測量図の寸法を優先してください。</div>
+    </div>
+    <div id="lmPts" class="hide">
+      <textarea id="ptsTxt" placeholder="x,y（m）を1行に1点。例&#10;0,0&#10;15,0&#10;15,20&#10;0,20"></textarea>
+      <div class="row"><button class="pri" id="ptsApply">この座標で土地を作る</button></div>
+      <div class="note">x＝東向き、y＝北向き（m）。測量図の座標をそのまま使えます。</div>
+    </div>
+    <div class="row"><label><input type="checkbox" id="editVtx"> 角をドラッグで動かす</label></div>
+    <div class="row"><label><input type="checkbox" id="moveAll"> 土地・建物・車をまとめて動かす（地図に合わせる）</label></div>
+    <table class="tbl" id="edgeTbl"></table>
+    <div class="row"><label>建蔽率</label><input type="number" id="cov" value="60" step="10">%<label style="min-width:auto">容積率</label><input type="number" id="far" value="200" step="10">%</div>
+  </div></details>
+
+  <details open id="dBld"><summary>2. 建物（ベースプラン）</summary><div class="sec">
+    <div class="row"><label>種類</label><select id="pKind"><option>平屋</option><option>2階</option></select><select id="pSize"></select><select id="pNo"></select></div>
+    <div class="row"><label>向き</label><input type="number" id="bRot" step="1" value="0">°<button id="rotL">↺90</button><button id="rotR">↻90</button><button id="rotRoad">道路に合わせる</button></div>
+    <div id="roomsBox"></div>
+    <div class="note">プラスワンルームは2部屋まで。外周の20%以上がベース（または先に付けた部屋）に接すること。2階建てのベースには「平屋の部屋」か「2階の部屋」を付けられます。上下左右は建物の向き（向き0°のとき上＝北）です。</div>
+  </div></details>
+
+  <details open id="dCourt"><summary>3. 中庭（2辺の壁）</summary><div class="sec">
+    <div class="row"><label><input type="checkbox" id="cOn"> 中庭をつける</label></div>
+    <div id="cBox">
+      <div class="row"><label>付ける相手</label><select id="cAtt"><option value="base">ベース</option><option value="room0">追加部屋1</option><option value="room1">追加部屋2</option></select></div>
+      <div class="row"><label>付ける面</label><select id="cSide"><option value="S">下</option><option value="N">上</option><option value="E">右</option><option value="W">左</option></select></div>
+      <div class="row"><label>壁A（外側）</label><input type="number" id="cA" step="0.455" value="5.46"> m <span class="note" id="cAm"></span></div>
+      <div class="row"><label>壁B（返し）</label><input type="number" id="cB" step="0.455" value="2.73"> m <span class="note" id="cBm"></span></div>
+      <div class="row"><label>端からの位置</label><input type="number" id="cOff" step="0.455" value="0"> m</div>
+      <div class="row"><label>返し壁の位置</label><select id="cRet"><option value="start">左／下の端</option><option value="end">右／上の端</option><option value="none">なし（目隠し壁1枚）</option></select></div>
+      <div class="row"><label>壁の高さ</label><input type="number" id="cH" step="0.1" value=""> m <span class="note">空欄＝1階の軒の高さ</span></div>
+      <div class="row"><label>境界との最小</label><input type="number" id="cSet" step="0.1" value="0.5"> m</div>
+      <div class="note">作り方の参考：和合モデルハウス「LOHAS」（平屋）は、建物の外壁をそのまま延ばした壁（外側の壁＋返しの壁）で道路からの視線を切り、LDKに面したデッキテラスを囲っています。「NERO」（2階建て）も同じ考え方の光庭です。2辺を壁、残り2辺を建物で囲みます。ルールブックでは外部空間（坪）・袖壁（モジュール長さ）として見積もるジャケッティングオプションにあたります。金額は見積で確認してください。</div>
+    </div>
+  </div></details>
+
+  <details open id="dCar"><summary>4. 駐車場</summary><div class="sec">
+    <div class="row"><label>台数</label><select id="carN"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+    <div class="row"><label>並べ方</label><select id="carMode"><option value="perp">並列（道路に頭から横に並べる）</option><option value="tandem">前後に2台ずつ（奥へ縦に）</option><option value="para">縦列（道路に沿って前後に）</option><option value="auto">おまかせ（入るものを順に）</option></select></div>
+    <div id="carsBox"></div>
+    <table class="tbl" id="carDimTbl"></table>
+    <div class="note">1台分の広さ（幅×長さ）は変えられます。国交省「駐車場設計・施工指針」の駐車ますの目安は 軽 2.0×3.6m、普通乗用車 2.5×6.0m。住宅では乗り降り・自転車の通り道を見て幅を足してください。車はダブルクリックで90°回ります。</div>
+  </div></details>
+
+  <details open id="dLay"><summary>5. 配置</summary><div class="sec">
+    <div class="row"><label>建物を寄せる</label><select id="pref"><option value="north">北へ（南に庭）</option><option value="awayRoad">道路の反対へ</option><option value="south">南へ</option><option value="east">東へ</option><option value="west">西へ</option><option value="center">真ん中</option></select></div>
+    <div class="row"><label><input type="checkbox" id="fixRot"> 今の向きのまま</label></div>
+    <div class="row"><label style="min-width:auto"><input type="checkbox" id="keepIn" checked> 建物を後退距離の内側に保つ（はみ出したら近い位置へ動かす）</label></div>
+    <div class="row"><button class="pri" id="auto">自動で配置する</button><button id="fitList">この土地に置けるプランを一覧で見る</button></div>
+    <div class="note">配置図で建物・車をドラッグで動かせます。建物の上の丸を引くと回ります（Shiftで1°刻み）。選んだものは矢印キーで10cm（Shiftで1cm）ずつ動きます。</div>
+  </div></details>
+
+  <details id="dView"><summary>6. 表示・保存</summary><div class="sec">
+    <div class="row"><label>高さ（目安）</label>平屋<input type="number" id="hH" value="3.6" step="0.1">2階<input type="number" id="h2" value="6.6" step="0.1"></div>
+    <div class="row"><label>1階の軒</label><input type="number" id="h1" value="3.3" step="0.1"> m</div>
+    <div class="row"><label>緯度</label><input type="number" id="lat" value="34.71" step="0.01"><span class="note">日影の計算用（浜松 34.71）</span></div>
+    <div class="row"><button id="saveJson">検討を保存</button><button id="loadJson">読み込む</button><input type="file" id="jsonFile" accept=".json" class="hide"></div>
+    <div class="row"><button id="png2">配置図を画像に</button><button id="png3">3Dを画像に</button></div>
+    <div class="row"><label>シートの見出し</label><input type="text" id="sheetTitle" value="この土地に建つ ＆Livin の配置イメージ"></div>
+    <div class="row"><label><input type="checkbox" id="sheetPrice" checked> 本体価格を載せる</label><button class="pri" id="sheetBtn">提案シートを作る（印刷・PDF）</button></div>
+    <div class="note">高さは外観を見るための目安です（実際の高さは設計図で確認）。価格はルールブック（2026/11/24版）の税抜価格で、中庭・ガレージ・その他オプションは含みません。</div>
+  </div></details>
+</aside>
+<div id="fitModal"><div id="fitPanel">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h2>この土地に置ける ＆Livin</h2><div class="note" id="fitNote"></div></div><button id="fitClose">閉じる</button></div>
+  <div id="fitGrid"></div>
+  <div class="note" style="margin-top:8px">ベースプランだけで自動配置した結果です（追加部屋・中庭なし）。カードを押すと、その配置で開きます。境界からの距離は「1. 土地」の後退距離、駐車は「4. 駐車場」の台数・大きさで計算しています。</div>
+</div></div>
+
+<div id="main">
+  <div id="bar">
+    <button id="tab2" class="on">配置図</button><button id="tab3">3D</button><button id="tabB">並べる</button>
+    <span class="sp"></span>
+    <label><input type="checkbox" id="showDim" checked> 距離</label>
+    <label><input type="checkbox" id="showUnder" checked> 地図・画像</label>
+    <button id="resetBtn">リセット</button><button id="fit">全体を表示</button><button id="presentBtn" class="pri">お客様向け表示</button>
+  </div>
+  <div id="views">
+    <div id="presentCard"></div><div id="v2"><canvas id="c2"></canvas><div id="modeTip"></div><div class="hint" id="hint2">ドラッグ：移動 ／ 空いた所をドラッグ：画面を動かす ／ ホイール：拡大縮小</div></div>
+    <div id="v3" class="hide">
+      <div id="camBtns"><button data-cam="bird">鳥瞰</button><button data-cam="top">真上</button><button data-cam="road">道路から</button><button data-cam="S">南</button><button data-cam="N">北</button><button data-cam="E">東</button><button data-cam="W">西</button>
+        <select id="surr"><option value="model">周り：建物を立体で（模型）</option><option value="flat">周り：建物を平面で（形だけ）</option><option value="none">周り：なし</option></select>
+        <button id="aiBtn" class="pri">AIで写真風に（Gemini）</button><button id="svBtn">ストリートビュー</button><button id="geBtn">Google Earth（3D）</button></div>
+      <div id="surrBox"><span id="surrSt"></span>
+        <div id="gkeyBox" class="hide"><input type="password" id="gkey"><button id="gkeyUse"></button></div>
+        <div id="aiBox" class="hide"><div style="display:flex;justify-content:space-between;align-items:center"><b>写真風に仕上げる手順（費用なし：会社のGemini）</b><button id="aiClose">閉じる</button></div>
+          <ol style="margin:4px 0 4px 18px;padding:0;line-height:1.6">
+            <li>今の3Dの見え方を画像にしました（<span id="aiImgSt"></span>）。</li>
+            <li><a href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini</a> を会社のアカウントで開き、入力欄に画像を貼り付け（Ctrl+V）または添付します。</li>
+            <li>下の指示文をコピーして貼り、送信します。</li>
+          </ol>
+          <textarea id="aiPrompt" style="height:110px"></textarea>
+          <div class="row"><button id="aiCopy" class="pri">指示文をコピー</button><button id="aiImgCopy">画像をもう一度コピー</button><button id="aiImgDl">画像を保存</button></div>
+          <div class="note">AIの絵は「イメージ」です。寸法・隣家・植栽は正確ではないので、お客様には「AIで作ったイメージ」と伝えてください。お客様の個人情報は指示文に入れないでください。</div></div></div>
+      <div id="compass"><div id="compN">N</div></div>
+      <div id="attr"></div>
+      <div id="sunBox">日影 <select id="season"><option value="winter">冬至</option><option value="equinox">春分・秋分</option><option value="summer">夏至</option></select>
+        <input type="range" id="hour" min="6" max="18" step="0.25" value="12"><span id="hourL">12:00</span></div>
+      <div class="hint">左ドラッグ：回す ／ 右ドラッグ：動かす ／ ホイール：寄る・引く</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+// ＆Livin 配置検討ツール — 計算部分（ブラウザとNodeの両方で動く）
+// 座標はすべてメートル。x=東、y=北。角度は度（反時計回り）。
+(function (root) {
+  'use strict';
+  const EPS = 1e-6;
+  const rad = d => d * Math.PI / 180;
+
+  // ───────── 商品データ（261124ルールブック・261103プラン集） ─────────
+  const BASE_PRICE = { // 税抜（円）
+    '平屋|4×6': 24480000, '平屋|5×5': 24970000, '平屋|4×6.5': 25460000, '平屋|4×7': 26450000,
+    '2階|3.5×3.5': 22700000, '2階|2.5×5': 23040000, '2階|3×5': 25000000, '2階|3.5×4.5': 25600000, '2階|4×4': 25840000,
+  };
+  // 間（1.82m）単位の外形。[短辺, 長辺]
+  const BASE_KEN = {
+    '4×6': [4, 6], '5×5': [5, 5], '4×6.5': [4, 6.5], '4×7': [4, 7],
+    '3.5×3.5': [3.5, 3.5], '2.5×5': [2.5, 5], '3×5': [3, 5], '3.5×4.5': [3.5, 4.5], '4×4': [4, 4],
+  };
+  const KEN = 1.82;
+  // プラスワンルーム：[面に沿う長さ, 奥行]（m）と税抜価格
+  const ROOMS = {
+    '3': { label: '3帖', a: 2.73, b: 1.82, p1: 810000, p2: 1320000 },
+    '4': { label: '4帖', a: 3.64, b: 1.82, p1: 1080000, p2: 1760000 },
+    '4.5': { label: '4.5帖', a: 2.73, b: 2.73, p1: 1210000, p2: 1970000 },
+    '6': { label: '6帖', a: 3.64, b: 2.73, p1: 1610000, p2: 2610000 },
+    '8': { label: '8帖', a: 3.64, b: 3.64, p1: 2150000, p2: 3500000 },
+  };
+  // 駐車スペース（初期値。画面で変えられる）と車体寸法
+  const CARS = {
+    kei: { label: '軽自動車', w: 2.3, l: 4.0, bw: 1.48, bl: 3.40, bh: 1.75 },
+    normal: { label: '普通車', w: 2.5, l: 5.0, bw: 1.80, bl: 4.70, bh: 1.50 },
+    large: { label: '大型車（ミニバン・SUV）', w: 2.7, l: 5.5, bw: 1.85, bl: 4.95, bh: 1.90 },
+  };
+
+  // ───────── 基本の幾何 ─────────
+  function area(pts) { let s = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; }
+  function centroid(pts) {
+    const A = area(pts); if (Math.abs(A) < EPS) return pts[0] || [0, 0];
+    let cx = 0, cy = 0;
+    for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; const f = a[0] * b[1] - b[0] * a[1]; cx += (a[0] + b[0]) * f; cy += (a[1] + b[1]) * f; }
+    return [cx / (6 * A), cy / (6 * A)];
+  }
+  function inPoly(p, pts) {
+    let c = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const a = pts[i], b = pts[j];
+      if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c;
+    }
+    return c;
+  }
+  function ptSeg(p, a, b) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+    let t = L < EPS ? 0 : ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L; t = Math.max(0, Math.min(1, t));
+    const x = a[0] + t * dx - p[0], y = a[1] + t * dy - p[1];
+    return Math.sqrt(x * x + y * y);
+  }
+  function cross(o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
+  function segX(a, b, c, d) { // 真に交差（端点の接触は除く）
+    const d1 = cross(c, d, a), d2 = cross(c, d, b), d3 = cross(a, b, c), d4 = cross(a, b, d);
+    return ((d1 > EPS && d2 < -EPS) || (d1 < -EPS && d2 > EPS)) && ((d3 > EPS && d4 < -EPS) || (d3 < -EPS && d4 > EPS));
+  }
+  function segSeg(a, b, c, d) { if (segX(a, b, c, d)) return 0; return Math.min(ptSeg(a, c, d), ptSeg(b, c, d), ptSeg(c, a, b), ptSeg(d, a, b)); }
+  // 多角形（凸でなくてよい）同士の最短距離。重なれば 0
+  function polyDist(P, Q) {
+    let m = Infinity;
+    for (let i = 0; i < P.length; i++) for (let j = 0; j < Q.length; j++) {
+      m = Math.min(m, segSeg(P[i], P[(i + 1) % P.length], Q[j], Q[(j + 1) % Q.length]));
+      if (m === 0) return 0;
+    }
+    if (inPoly(P[0], Q) || inPoly(Q[0], P)) return 0;
+    return m;
+  }
+  // 凸多角形の重なり（分離軸）。接するだけなら false
+  function convexOverlap(P, Q) {
+    for (const S of [P, Q]) for (let i = 0; i < S.length; i++) {
+      const a = S[i], b = S[(i + 1) % S.length], nx = -(b[1] - a[1]), ny = b[0] - a[0];
+      let p0 = Infinity, p1 = -Infinity, q0 = Infinity, q1 = -Infinity;
+      for (const p of P) { const v = p[0] * nx + p[1] * ny; p0 = Math.min(p0, v); p1 = Math.max(p1, v); }
+      for (const q of Q) { const v = q[0] * nx + q[1] * ny; q0 = Math.min(q0, v); q1 = Math.max(q1, v); }
+      const n = Math.hypot(nx, ny);
+      if (p1 <= q0 + 1e-4 * n || q1 <= p0 + 1e-4 * n) return false;
+    }
+    return true;
+  }
+  // 多角形 P が土地 land の内側にあるか
+  function insidePoly(P, land) {
+    for (const p of P) if (!inPoly(p, land) && minEdgeDist(p, land) > 1e-4) return false;
+    for (let i = 0; i < P.length; i++) for (let j = 0; j < land.length; j++)
+      if (segX(P[i], P[(i + 1) % P.length], land[j], land[(j + 1) % land.length])) return false;
+    // 土地の頂点が P の中に入り込んでいないか（凹んだ土地）
+    for (const q of land) if (inPoly(q, P) && minEdgeDist(q, P) > 1e-4) return false;
+    return true;
+  }
+  function minEdgeDist(p, pts) { let m = Infinity; for (let i = 0; i < pts.length; i++) m = Math.min(m, ptSeg(p, pts[i], pts[(i + 1) % pts.length])); return m; }
+  // P と土地の各辺との距離（配列）
+  function edgeDists(P, land) {
+    const out = [];
+    for (let j = 0; j < land.length; j++) {
+      const c = land[j], d = land[(j + 1) % land.length]; let m = Infinity;
+      for (let i = 0; i < P.length; i++) m = Math.min(m, segSeg(P[i], P[(i + 1) % P.length], c, d));
+      out.push(m);
+    }
+    return out;
+  }
+  const rectPts = r => [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]];
+
+  // ───────── プラン ─────────
+  // plan: {kind:'平屋'|'2階', size:'4×6', px:[w,h]}  → 図の横幅 W・縦 D（m）
+  function planDims(plan) {
+    const k = BASE_KEN[plan.size]; const s = k[0] * KEN, l = k[1] * KEN;
+    const wide = plan.px ? plan.px[0] >= plan.px[1] : true;
+    return wide ? { W: l, D: s } : { W: s, D: l };
+  }
+  function planPrice(plan) { return BASE_PRICE[plan.kind + '|' + plan.size] || 0; }
+
+  // 面（N/E/S/W）に子の長方形を付ける。r=[x0,y0,x1,y1]
+  function attach(r, side, off, a, b) {
+    const [x0, y0, x1, y1] = r;
+    if (side === 'N') return [x0 + off, y1, x0 + off + a, y1 + b];
+    if (side === 'S') return [x0 + off, y0 - b, x0 + off + a, y0];
+    if (side === 'E') return [x1, y0 + off, x1 + b, y0 + off + a];
+    return [x0 - b, y0 + off, x0, y0 + off + a]; // W
+  }
+
+  // 建物の部品（ローカル座標、基準＝ベースの中心、図の上＝+y）
+  function buildParts(plan, b) {
+    const { W, D } = planDims(plan);
+    const base = [-W / 2, -D / 2, W / 2, D / 2];
+    const parts = [{ kind: 'base', r: base, two: plan.kind === '2階' }];
+    const rooms = [];
+    (b.rooms || []).forEach((rm, i) => {
+      const def = ROOMS[rm.size]; if (!def) return;
+      let a = def.a, bb = def.b; if (rm.rot) [a, bb] = [bb, a];
+      const parent = rm.attach === 'room0' && rooms[0] ? rooms[0].r : base;
+      const r = attach(parent, rm.side, +rm.offset || 0, a, bb);
+      const two = plan.kind === '2階' && rm.floor === '2階';
+      const p = { kind: 'room', idx: i, r, two, def, rm };
+      rooms.push(p); parts.push(p);
+    });
+    let court = null;
+    const c = b.court;
+    if (c && c.on) {
+      const parent = c.attach === 'room0' && rooms[0] ? rooms[0].r : c.attach === 'room1' && rooms[1] ? rooms[1].r : base;
+      const A = Math.max(0.3, +c.lenA || 0), B = Math.max(0.3, +c.lenB || 0), t = 0.15;
+      const fl = attach(parent, c.side, +c.offset || 0, A, B);
+      // 外側の壁（A）は面から B 離れた辺、返しの壁（B）は始点側か終点側
+      let wa, wb;
+      const [x0, y0, x1, y1] = fl;
+      const startEnd = c.ret === 'end' ? 'end' : 'start';
+      if (c.side === 'N' || c.side === 'S') {
+        wa = c.side === 'N' ? [x0, y1 - t, x1, y1] : [x0, y0, x1, y0 + t];
+        wb = startEnd === 'start' ? [x0, y0, x0 + t, y1] : [x1 - t, y0, x1, y1];
+      } else {
+        wa = c.side === 'E' ? [x1 - t, y0, x1, y1] : [x0, y0, x0 + t, y1];
+        wb = startEnd === 'start' ? [x0, y0, x1, y0 + t] : [x0, y1 - t, x1, y1];
+      }
+      if (c.ret === 'none') wb = null; // 返し壁なし＝外側の目隠し壁1枚（例：笠井新田VILLAのテラス）
+      court = { floor: fl, wa, wb, A, B };
+      parts.push({ kind: 'courtFloor', r: fl }, { kind: 'wallA', r: wa });
+      if (wb) parts.push({ kind: 'wallB', r: wb });
+    }
+    return { W, D, base, rooms, court, parts };
+  }
+
+  // 追加部屋の外周のうち、ベースか他の追加部屋に接している割合
+  function sharedLen(r, s) {
+    let L = 0;
+    const ov = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
+    if (Math.abs(r[1] - s[3]) < 1e-3 || Math.abs(r[3] - s[1]) < 1e-3) L += ov(r[0], r[2], s[0], s[2]);
+    if (Math.abs(r[0] - s[2]) < 1e-3 || Math.abs(r[2] - s[0]) < 1e-3) L += ov(r[1], r[3], s[1], s[3]);
+    return L;
+  }
+  function rectOverlap(r, s) { return Math.min(r[2], s[2]) - Math.max(r[0], s[0]) > 1e-3 && Math.min(r[3], s[3]) - Math.max(r[1], s[1]) > 1e-3; }
+
+  // ルールブックの決まりで点検（メッセージの配列を返す）
+  function checkRules(plan, b, P) {
+    const msg = [];
+    const rooms = P.rooms;
+    if ((b.rooms || []).length > 2) msg.push({ lv: 'ng', t: 'プラスワンルームは2部屋までです。' });
+    rooms.forEach((p, i) => {
+      if (plan.kind === '平屋' && p.rm.floor === '2階') msg.push({ lv: 'ng', t: `追加部屋${i + 1}：平屋のベースに2階の部屋は付けられません。` });
+      const per = 2 * ((p.r[2] - p.r[0]) + (p.r[3] - p.r[1]));
+      let L = sharedLen(p.r, P.base);
+      rooms.forEach((q, j) => { if (j !== i) L += sharedLen(p.r, q.r); });
+      const ratio = L / per;
+      p.contact = ratio;
+      if (ratio < 0.2 - 1e-6) msg.push({ lv: 'ng', t: `追加部屋${i + 1}：外周の${Math.round(ratio * 100)}%しか接していません（20%以上が必要）。` });
+      if (rectOverlap(p.r, P.base)) msg.push({ lv: 'ng', t: `追加部屋${i + 1}がベースプランと重なっています。` });
+      rooms.forEach((q, j) => { if (j > i && rectOverlap(p.r, q.r)) msg.push({ lv: 'ng', t: `追加部屋${i + 1}と${j + 1}が重なっています。` }); });
+    });
+    if (P.court) {
+      const f = P.court.floor;
+      if (rectOverlap(f, P.base)) msg.push({ lv: 'ng', t: '中庭がベースプランと重なっています。' });
+      rooms.forEach((q, j) => { if (rectOverlap(f, q.r)) msg.push({ lv: 'ng', t: `中庭が追加部屋${j + 1}と重なっています。` }); });
+    }
+    return msg;
+  }
+
+  // ローカル → 世界座標
+  function toWorld(b, p) {
+    let x = b.mirror ? -p[0] : p[0], y = p[1];
+    const c = Math.cos(rad(b.rot || 0)), s = Math.sin(rad(b.rot || 0));
+    return [b.x + c * x - s * y, b.y + s * x + c * y];
+  }
+  function rectWorld(b, r) { return rectPts(r).map(p => toWorld(b, p)); }
+
+  // 車の駐車スペース（世界座標の四角）
+  function carRect(car, dims) {
+    const d = dims[car.type] || CARS[car.type];
+    const c = Math.cos(rad(car.rot || 0)), s = Math.sin(rad(car.rot || 0));
+    const hw = d.w / 2, hl = d.l / 2; // ローカル：幅=x、長さ=y
+    return [[-hw, -hl], [hw, -hl], [hw, hl], [-hw, hl]].map(([x, y]) => [car.x + c * x - s * y, car.y + s * x + c * y]);
+  }
+
+  // ───────── 配置の点検 ─────────
+  // st = {land:{pts,edges:[{type,setback}]}, plan, b, cars, carDims, courtSetback}
+  function evaluate(st) {
+    const land = st.land.pts, edges = st.land.edges;
+    const P = buildParts(st.plan, st.b);
+    const msg = checkRules(st.plan, st.b, P);
+    const nRule = msg.length;
+    const bldg = [], walls = [], all = [];
+    for (const p of P.parts) {
+      const w = rectWorld(st.b, p.r);
+      all.push(w);
+      if (p.kind === 'base' || p.kind === 'room') bldg.push(w);
+      else if (p.kind === 'wallA' || p.kind === 'wallB') walls.push(w);
+    }
+    // 境界からの距離（建物のみ）
+    const dist = edges.map(() => Infinity);
+    let inside = true;
+    for (const w of bldg) {
+      if (!insidePoly(w, land)) inside = false;
+      edgeDists(w, land).forEach((d, i) => { dist[i] = Math.min(dist[i], d); });
+    }
+    if (!inside) msg.push({ lv: 'ng', t: '建物が土地からはみ出しています。' });
+    edges.forEach((e, i) => {
+      const need = +e.setback || 0;
+      if (dist[i] < need - 0.005) msg.push({ lv: 'ng', t: `辺${i + 1}（${e.type === 'road' ? '道路' : '隣地'}）まで ${dist[i].toFixed(2)}m：指定の ${need.toFixed(2)}m より近いです。` });
+    });
+    const cs = +st.courtSetback || 0;
+    for (const w of walls) {
+      if (!insidePoly(w, land)) { msg.push({ lv: 'ng', t: '中庭の壁が土地からはみ出しています。' }); break; }
+      if (Math.min(...edgeDists(w, land)) < cs - 0.005) { msg.push({ lv: 'ng', t: `中庭の壁が境界から ${cs.toFixed(2)}m 未満です。` }); break; }
+    }
+    // 車
+    const carPolys = (st.cars || []).map(c => carRect(c, st.carDims || CARS));
+    carPolys.forEach((cp, i) => {
+      if (!insidePoly(cp, land)) msg.push({ lv: 'ng', t: `駐車${i + 1}台目が土地からはみ出しています。` });
+      if (all.some(w => convexOverlap(cp, w))) msg.push({ lv: 'ng', t: `駐車${i + 1}台目が建物・中庭と重なっています。` });
+      carPolys.forEach((q, j) => { if (j > i && convexOverlap(cp, q)) msg.push({ lv: 'ng', t: `駐車${i + 1}台目と${j + 1}台目が重なっています。` }); });
+    });
+    return { P, msg, ruleMsg: msg.slice(0, nRule), placeMsg: msg.slice(nRule), dist, bldg, walls, all, carPolys };
+  }
+
+  // ───────── 自動配置 ─────────
+  function edgeInfo(land) {
+    const ccw = area(land) > 0;
+    return land.map((a, i) => {
+      const b = land[(i + 1) % land.length], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+      const u = [dx / L, dy / L], n = ccw ? [-u[1], u[0]] : [u[1], -u[0]]; // n＝内向き
+      return { a, b, L, u, n, ang: Math.atan2(dy, dx) * 180 / Math.PI };
+    });
+  }
+
+  // 車を道路の辺に沿って並べる。fixed＝重ねてはいけない多角形の配列
+  function placeCars(st, fixed, opts) {
+    const cars = st.cars || []; if (!cars.length) return [];
+    const land = st.land.pts, dims = st.carDims || CARS;
+    const E = edgeInfo(land);
+    let roads = st.land.edges.map((e, i) => i).filter(i => st.land.edges[i].type === 'road');
+    if (!roads.length) roads = E.map((e, i) => i);
+    roads.sort((i, j) => E[j].L - E[i].L);
+    const ok = (poly, placed) => insidePoly(poly, land) && !fixed.some(f => convexOverlap(poly, f)) && !placed.some(f => convexOverlap(poly, f));
+    // mode: 'perp'＝並列（道路に頭から横に並べる）、'tandem'＝前後に2台ずつ、'para'＝縦列（道路に沿って前後に）
+    const mk = (e, t, d, mode, dep) => {
+      const w = mode === 'para' ? d.l : d.w, l = mode === 'para' ? d.w : d.l, k = (dep || 0) + l / 2 + 0.001;
+      const cx = e.a[0] + e.u[0] * (t + w / 2) + e.n[0] * k, cy = e.a[1] + e.u[1] * (t + w / 2) + e.n[1] * k;
+      const rot = mode === 'para' ? Math.atan2(e.n[1], e.n[0]) * 180 / Math.PI : Math.atan2(e.n[1], e.n[0]) * 180 / Math.PI - 90;
+      return { car: { x: cx, y: cy, rot }, w, l };
+    };
+    const sel = st.carMode || 'perp';
+    const modes = sel === 'auto' ? ['perp', 'tandem', 'para'] : [sel];
+    const step = (opts && opts.step) || 0.1;
+    // 1) まとめて並べる
+    for (const mode of modes) for (const ri of roads) {
+      const e = E[ri];
+      for (let t = 0; t <= e.L; t += step) {
+        let tt = t, dep = 0, colW = 0; const placed = [], res = []; let good = true;
+        for (let i = 0; i < cars.length; i++) {
+          const c = cars[i], d = dims[c.type] || CARS[c.type];
+          const m = mk(e, tt, d, mode, dep); const car = Object.assign({}, c, m.car);
+          const poly = carRect(car, dims);
+          if (tt + m.w > e.L + 1e-6 || !ok(poly, placed)) { good = false; break; }
+          placed.push(poly); res.push(car);
+          if (mode === 'tandem' && i % 2 === 0 && i + 1 < cars.length) { dep = m.l; colW = m.w; } // 2台目はその奥へ
+          else { tt += Math.max(m.w, colW); dep = 0; colW = 0; }
+        }
+        if (good) return res;
+      }
+    }
+    if (opts && opts.strict) return null;
+    // 2) 1台ずつ空いた所へ（選んだ並べ方の向きで）
+    const placed = [], res = [];
+    for (const c of cars) {
+      const d = dims[c.type] || CARS[c.type]; let found = null;
+      outer: for (const mode of modes.map(m => m === 'tandem' ? 'perp' : m)) for (const ri of roads) {
+        const e = E[ri];
+        for (let t = 0; t <= e.L; t += step) {
+          const m = mk(e, t, d, mode); if (t + m.w > e.L + 1e-6) break;
+          const car = Object.assign({}, c, m.car), poly = carRect(car, dims);
+          if (ok(poly, placed)) { found = { car, poly }; break outer; }
+        }
+      }
+      if (!found) return null;
+      placed.push(found.poly); res.push(found.car);
+    }
+    return res;
+  }
+
+  // 建物（中庭の壁を含む）が土地・後退距離からはみ出しているとき、向きはそのままで一番近い入る位置を返す。
+  // 返り値 {x, y, moved}（moved＝動かした距離m）／入る位置が半径 r 以内に無ければ null
+  function nearestValid(st, opts) {
+    opts = opts || {}; const R = opts.r || 6, step = opts.step || 0.2, b0 = st.b;
+    const ok = (x, y) => !evaluate(Object.assign({}, st, { b: Object.assign({}, b0, { x, y }), cars: [] })).placeMsg.length;
+    if (ok(b0.x, b0.y)) return { x: b0.x, y: b0.y, moved: 0 };
+    const cand = [];
+    for (let i = -R; i <= R + 1e-9; i += step) for (let j = -R; j <= R + 1e-9; j += step) { const d = Math.hypot(i, j); if (d <= R) cand.push([d, i, j]); }
+    cand.sort((a, b) => a[0] - b[0]);
+    for (const [, i, j] of cand) {
+      if (!ok(b0.x + i, b0.y + j)) continue;
+      let lo = 0, hi = 1; // 元の位置（入らない）と見つけた位置（入る）の間を詰める
+      for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; if (ok(b0.x + i * m, b0.y + j * m)) hi = m; else lo = m; }
+      const x = b0.x + i * hi, y = b0.y + j * hi;
+      return { x, y, moved: Math.hypot(x - b0.x, y - b0.y) };
+    }
+    return null;
+  }
+
+  const PREF = { north: [0, 1], south: [0, -1], east: [1, 0], west: [-1, 0] };
+
+  // 建物と車をまとめて置く。返り値 {b, cars, ok, note}
+  function autoLayout(st, opts) {
+    opts = opts || {};
+    const land = st.land.pts; const E = edgeInfo(land);
+    const roadIdx = st.land.edges.map((e, i) => i).filter(i => st.land.edges[i].type === 'road').sort((i, j) => E[j].L - E[i].L);
+    const r0 = roadIdx.length ? E[roadIdx[0]] : E.slice().sort((a, b) => b.L - a.L)[0];
+    // 今の向きを最初に試し、入らないときだけ道路に沿った他の向きを試す
+    const cur = ((st.b.rot || 0) % 360 + 360) % 360;
+    const angd = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
+    let rots = [cur];
+    if (!opts.fixRot) {
+      // 敷地の主な向き：辺の向き（90°ごとに同じとみなす）のうち、±1.5°以内の辺の長さの合計が一番大きいもの
+      const m90 = a => ((a % 90) + 90) % 90, d90 = (a, b) => { const d = Math.abs(m90(a) - m90(b)); return Math.min(d, 90 - d); };
+      let dom = r0, dw = -1;
+      for (const e of E) { const w = E.reduce((s, f) => s + (d90(e.ang, f.ang) <= 1.5 ? f.L : 0), 0) + (e === r0 ? 1e-3 : 0); if (w > dw + 1e-9 || (Math.abs(w - dw) < 1e-9 && e.L > dom.L)) { dw = w; dom = e; } }
+      const bases = [dom.ang]; if (d90(dom.ang, r0.ang) > 0.5) bases.push(r0.ang);
+      const al = [];
+      bases.forEach(ba => [0, 90, 180, 270].map(k => ((ba + k) % 360 + 360) % 360).sort((a, b) => angd(a, cur) - angd(b, cur)).forEach(a => al.push(a)));
+      // 道路に沿った向きのうち今の向きに一番近いもの（20°以内）を先に
+      rots = angd(al[0], cur) <= 20 ? [al[0], cur] : [cur];
+      // 主な向きで一番近いものが20°を超える場合も、道路の向きより先に試す
+      if (angd(al[0], cur) > 20) rots.push(al[0]);
+      al.forEach(a => { if (rots.every(r => angd(r, a) > 0.5)) rots.push(a); });
+    }
+    const xs = land.map(p => p[0]), ys = land.map(p => p[1]);
+    const bb = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    const C = centroid(land);
+    const pref = st.pref || 'north';
+    const score = (x, y) => {
+      if (pref === 'center') return -Math.hypot(x - C[0], y - C[1]);
+      if (pref === 'awayRoad') return (x - r0.a[0]) * r0.n[0] + (y - r0.a[1]) * r0.n[1];
+      const v = PREF[pref] || PREF.north; return x * v[0] + y * v[1] - 0.05 * Math.hypot(x - C[0], y - C[1]);
+    };
+    const step = opts.step || 0.2;
+    let best = null, bestNoCar = null;
+    // まず選んだ並べ方そのままで探し、どこにも入らないときだけ1台ずつ空いた所へ置く
+    for (const strict of [true, false]) { if (best) break; for (const rot of rots) {
+      const b = Object.assign({}, st.b, { rot });
+      const cand = [];
+      for (let x = bb[0]; x <= bb[2]; x += step) for (let y = bb[1]; y <= bb[3]; y += step) {
+        if (!inPoly([x, y], land)) continue;
+        b.x = x; b.y = y;
+        const ev = evaluate(Object.assign({}, st, { b, cars: [] }));
+        if (ev.placeMsg.length) continue;
+        cand.push({ x, y, s: score(x, y) });
+      }
+      cand.sort((p, q) => q.s - p.s);
+      if (cand.length && (!bestNoCar || cand[0].s > bestNoCar.s + 1e-9)) bestNoCar = { b: Object.assign({}, b, { x: cand[0].x, y: cand[0].y }), s: cand[0].s };
+      const lim = Math.min(cand.length, opts.tries || 400);
+      for (let k = 0; k < lim; k++) {
+        const c = cand[k]; if (best && c.s <= best.s + 1e-9) break;
+        const bb2 = Object.assign({}, b, { x: c.x, y: c.y });
+        const ev = evaluate(Object.assign({}, st, { b: bb2, cars: [] }));
+        const cars = placeCars(st, ev.all, Object.assign({}, opts, { strict }));
+        if (cars) { best = { b: bb2, cars, s: c.s }; break; }
+      }
+      if (best) break; // 今の向き（に近い向き）で入ったら決める
+    } }
+    // 位置を細かく詰める（寄せる向きへ 2cm ずつ）
+    if (best) {
+      const v = pref === 'awayRoad' ? r0.n : PREF[pref];
+      if (v) {
+        const carPolys = best.cars.map(c => carRect(c, st.carDims || CARS));
+        for (let k = 0; k < 15; k++) {
+          const nb = Object.assign({}, best.b, { x: best.b.x + v[0] * 0.02, y: best.b.y + v[1] * 0.02 });
+          const ev = evaluate(Object.assign({}, st, { b: nb, cars: [] }));
+          if (ev.placeMsg.length || carPolys.some(cp => ev.all.some(w => convexOverlap(cp, w)))) break;
+          best.b = nb;
+        }
+      }
+    }
+    if (best) return { b: best.b, cars: best.cars, ok: true };
+    if (bestNoCar) return { b: bestNoCar.b, cars: st.cars || [], ok: false, note: '建物は置けましたが、駐車場が全部入りません。台数・車の大きさ・後退距離を見直してください。' };
+    return { b: st.b, cars: st.cars || [], ok: false, note: '指定の後退距離では建物が入りません。後退距離か建物の大きさを見直してください。' };
+  }
+
+  // ───────── 太陽の位置（簡易。日影の目安） ─────────
+  function sunPos(latDeg, season, hour) {
+    const dec = { winter: -23.44, equinox: 0, summer: 23.44 }[season] || 0;
+    const phi = rad(latDeg), d = rad(dec), h = rad(15 * (hour - 12));
+    const alt = Math.asin(Math.sin(phi) * Math.sin(d) + Math.cos(phi) * Math.cos(d) * Math.cos(h));
+    // 方位（北から時計回り）
+    const az = Math.atan2(-Math.sin(h) * Math.cos(d), Math.cos(phi) * Math.sin(d) - Math.sin(phi) * Math.cos(d) * Math.cos(h));
+    return { alt: alt * 180 / Math.PI, az: ((az * 180 / Math.PI) + 360) % 360 };
+  }
+
+  // ───────── 土地を長方形で作る ─────────
+  function rectLand(front, depth, roadDir, corner) {
+    // roadDir: 道路のある方位 N/E/S/W。間口は道路に沿う長さ
+    let pts;
+    if (roadDir === 'N' || roadDir === 'S') pts = [[0, 0], [front, 0], [front, depth], [0, depth]];
+    else pts = [[0, 0], [depth, 0], [depth, front], [0, front]];
+    const sideOf = i => ['S', 'E', 'N', 'W'][i];
+    const edges = pts.map((p, i) => ({ type: (sideOf(i) === roadDir || sideOf(i) === corner) ? 'road' : 'neighbor', setback: (sideOf(i) === roadDir || sideOf(i) === corner) ? 1.5 : 1.0, roadWidth: 4 }));
+    return { pts, edges };
+  }
+
+  // ───────── 面積など ─────────
+  function summary(st, ev) {
+    const landA = Math.abs(area(st.land.pts));
+    const P = ev.P;
+    const fa = r => (r[2] - r[0]) * (r[3] - r[1]);
+    let bA = fa(P.base), fl = fa(P.base) * (st.plan.kind === '2階' ? 2 : 1);
+    let price = planPrice(st.plan);
+    P.rooms.forEach(p => { bA += fa(p.r); fl += fa(p.r) * (p.two ? 2 : 1); price += p.two ? p.def.p2 : p.def.p1; });
+    const out = { landA, bA, fl, price, cover: bA / landA * 100, far: fl / landA * 100 };
+    if (P.court) {
+      out.courtA = P.court.A * P.court.B;
+      out.wallLen = P.court.A + (P.court.wb ? P.court.B : 0);
+    }
+    return out;
+  }
+
+  // ───────── この土地に置けるプランの一覧（お客様への土地提案用） ─────────
+  // 大きさごと（No違いは外形が同じ）にベースプランだけを自動配置し、駐車が全部入らなければ台数を減らして試す
+  function fitAllPlans(st, plans, opts) {
+    opts = opts || {};
+    const seen = {}, out = [];
+    const landA = Math.abs(area(st.land.pts));
+    for (const pl of plans) {
+      const key = pl.kind + '|' + pl.size; if (seen[key]) continue; seen[key] = 1;
+      const b0 = { x: 0, y: 0, rot: st.b ? st.b.rot || 0 : 0, rooms: [], court: { on: false } };
+      const C = centroid(st.land.pts); b0.x = C[0]; b0.y = C[1];
+      let res = null, n = (st.cars || []).length;
+      for (; n >= 0; n--) {
+        const cars = (st.cars || []).slice(0, n).map(c => ({ type: c.type }));
+        const r = autoLayout(Object.assign({}, st, { plan: pl, b: b0, cars }), { step: opts.step || 0.25 });
+        if (r.ok) { res = Object.assign(r, { carsPlaced: n }); break; }
+        if (/建物が入りません/.test(r.note || '')) break; // 建物そのものが入らない
+      }
+      const { W, D } = planDims(pl);
+      const bA = W * D, fl = bA * (pl.kind === '2階' ? 2 : 1);
+      const item = { plan: pl, ok: !!res, carsPlaced: res ? res.carsPlaced : 0, carsWanted: (st.cars || []).length, b: res ? res.b : null, cars: res ? res.cars : [], W, D, bA, fl, cover: bA / landA * 100, price: planPrice(pl) };
+      if (res) {
+        const carA = res.cars.reduce((s, c) => { const d = (st.carDims || CARS)[c.type] || CARS[c.type]; return s + d.w * d.l; }, 0);
+        item.openA = landA - bA - carA; // 建物と駐車場を除いた残り（庭・通路）
+      }
+      out.push(item);
+    }
+    return out;
+  }
+
+  // ─────────── 登記所備付地図（法務省・筆のポリゴン）から土地を作る ───────────
+  // parcels：[{no:'291-2', pts:[[x,y],...]}]（ベクトルタイルの境目で切れた断片を含む）
+  // union：多角形の和（polygon-clipping の union）を外から渡す
+  function cleanRing(r, minLen, angTol) {
+    minLen = minLen == null ? 0.03 : minLen; angTol = angTol == null ? 0.6 : angTol;
+    let p = r.map(q => [q[0], q[1]]);
+    while (p.length > 1 && Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) < 1e-6) p.pop();
+    let again = true;
+    while (again && p.length > 3) {
+      again = false;
+      for (let i = 0; i < p.length && p.length > 3; i++) {
+        const a = p[(i - 1 + p.length) % p.length], b = p[i], c = p[(i + 1) % p.length];
+        const ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - b[0], vy = c[1] - b[1];
+        const turn = Math.abs(Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy)) * 180 / Math.PI;
+        if (Math.hypot(ux, uy) < minLen || turn < angTol) { p.splice(i, 1); again = true; i--; }
+      }
+    }
+    if (area(p) < 0) p.reverse();
+    return p.map(q => [Math.round(q[0] * 1000) / 1000, Math.round(q[1] * 1000) / 1000]);
+  }
+  function mergeParcels(parcels, union) {
+    const by = {};
+    for (const p of parcels) (by[p.no] = by[p.no] || []).push(p.pts);
+    const out = [];
+    for (const no in by) {
+      const g = by[no];
+      const rings = g.length === 1 ? [g[0]] : union(...g.map(r => [r])).map(poly => poly[0]);
+      for (const r of rings) { const pts = cleanRing(r); if (pts.length >= 3 && Math.abs(area(pts)) > 0.5) out.push({ no, pts }); }
+    }
+    return out;
+  }
+  // 点を含む筆（なければ15m以内の一番近い宅地の筆）
+  function parcelAt(parcels, pt) {
+    const lots = parcels.filter(p => !/道|水/.test(p.no));
+    const hit = lots.find(p => inPoly(pt, p.pts)); if (hit) return hit;
+    let best = null, bd = 15;
+    for (const p of lots) { const d = minEdgeDist(pt, p.pts); if (d < bd) { bd = d; best = p; } }
+    return best;
+  }
+  function landFromParcels(sel, union) {
+    if (!sel.length) return [];
+    if (sel.length === 1) return cleanRing(sel[0].pts, 0.05, 1.0);
+    const u = union(...sel.map(p => [p.pts]));
+    let best = null, ba = 0;
+    for (const poly of u) { const a = Math.abs(area(poly[0])); if (a > ba) { ba = a; best = poly[0]; } }
+    return best ? cleanRing(best, 0.05, 1.0) : [];
+  }
+  // 辺ごとに外側を調べて、道路（赤道の筆か、筆のない所）／隣地を決める。道路なら向かいの宅地までの距離を幅員にする
+  function detectEdges(land, parcels, selNos) {
+    const others = parcels.filter(p => selNos.indexOf(p.no) < 0);
+    const kindAt = q => { for (const p of others) if (inPoly(q, p.pts)) return /道/.test(p.no) ? 'road' : /水/.test(p.no) ? 'water' : 'lot'; return 'none'; };
+    return edgeInfo(land).map(e => {
+      const votes = [], widths = [];
+      for (const f of [0.25, 0.5, 0.75]) {
+        if (f !== 0.5 && e.L < 2) continue;
+        const m = [e.a[0] + (e.b[0] - e.a[0]) * f, e.a[1] + (e.b[1] - e.a[1]) * f];
+        const at = t => kindAt([m[0] - e.n[0] * t, m[1] - e.n[1] * t]);
+        const k0 = at(0.4);
+        if (k0 === 'lot' || k0 === 'water') { votes.push('neighbor'); continue; }
+        votes.push('road');
+        for (let t = 0.6; t <= 30; t += 0.1) if (at(t) === 'lot') { widths.push(t); break; }
+      }
+      const road = votes.filter(v => v === 'road').length * 2 > votes.length;
+      widths.sort((a, b) => a - b);
+      const rw = widths.length ? Math.round(widths[Math.floor(widths.length / 2)] * 10) / 10 : 4;
+      return road ? { type: 'road', setback: 1.0, roadWidth: Math.min(Math.max(rw, 1.8), 30) } : { type: 'neighbor', setback: 1.0, roadWidth: 4 };
+    });
+  }
+
+  const api = { nearestValid, cleanRing, mergeParcels, parcelAt, landFromParcels, detectEdges, fitAllPlans, BASE_PRICE, BASE_KEN, ROOMS, CARS, KEN, area, centroid, inPoly, ptSeg, segSeg, polyDist, convexOverlap, insidePoly, edgeDists, planDims, planPrice, attach, buildParts, sharedLen, checkRules, toWorld, rectWorld, carRect, evaluate, edgeInfo, placeCars, autoLayout, sunPos, rectLand, summary };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.G = api;
+})(this);
+
+</script>
+<script>
+const PLANS = [{"id":"H4×6-1","kind":"平屋","size":"4×6","no":1,"tsubo":24,"px":[560,376]},{"id":"H4×6-2","kind":"平屋","size":"4×6","no":2,"tsubo":24,"px":[566,380]},{"id":"H4×6-3","kind":"平屋","size":"4×6","no":3,"tsubo":24,"px":[562,377]},{"id":"H4×6-4","kind":"平屋","size":"4×6","no":4,"tsubo":24,"px":[558,375]},{"id":"H5×5-1","kind":"平屋","size":"5×5","no":1,"tsubo":25,"px":[471,471]},{"id":"H5×5-2","kind":"平屋","size":"5×5","no":2,"tsubo":25,"px":[466,466]},{"id":"H5×5-3","kind":"平屋","size":"5×5","no":3,"tsubo":25,"px":[470,470]},{"id":"H5×5-4","kind":"平屋","size":"5×5","no":4,"tsubo":25,"px":[474,474]},{"id":"H4×6.5-1","kind":"平屋","size":"4×6.5","no":1,"tsubo":26,"px":[610,379]},{"id":"H4×6.5-2","kind":"平屋","size":"4×6.5","no":2,"tsubo":26,"px":[604,376]},{"id":"H4×6.5-3","kind":"平屋","size":"4×6.5","no":3,"tsubo":26,"px":[605,375]},{"id":"H4×6.5-4","kind":"平屋","size":"4×6.5","no":4,"tsubo":26,"px":[603,375]},{"id":"H4×7-1","kind":"平屋","size":"4×7","no":1,"tsubo":28,"px":[670,387]},{"id":"H4×7-2","kind":"平屋","size":"4×7","no":2,"tsubo":28,"px":[674,389]},{"id":"H4×7-3","kind":"平屋","size":"4×7","no":3,"tsubo":28,"px":[675,388]},{"id":"H4×7-4","kind":"平屋","size":"4×7","no":4,"tsubo":28,"px":[672,387]},{"id":"H4×7-5","kind":"平屋","size":"4×7","no":5,"tsubo":28,"px":[678,390]},{"id":"T3.5×3.5-1","kind":"2階","size":"3.5×3.5","no":1,"tsubo":24.5,"px":[306,307]},{"id":"T3.5×3.5-2","kind":"2階","size":"3.5×3.5","no":2,"tsubo":24.5,"px":[307,307]},{"id":"T3.5×3.5-3","kind":"2階","size":"3.5×3.5","no":3,"tsubo":24.5,"px":[310,311]},{"id":"T2.5×5-1","kind":"2階","size":"2.5×5","no":1,"tsubo":25,"px":[224,441]},{"id":"T2.5×5-2","kind":"2階","size":"2.5×5","no":2,"tsubo":25,"px":[219,434]},{"id":"T2.5×5-3","kind":"2階","size":"2.5×5","no":3,"tsubo":25,"px":[225,442]},{"id":"T3×5-1","kind":"2階","size":"3×5","no":1,"tsubo":30,"px":[261,429]},{"id":"T3×5-2","kind":"2階","size":"3×5","no":2,"tsubo":30,"px":[262,431]},{"id":"T3×5-3","kind":"2階","size":"3×5","no":3,"tsubo":30,"px":[262,432]},{"id":"T3×5-4","kind":"2階","size":"3×5","no":4,"tsubo":30,"px":[262,433]},{"id":"T3×5-5","kind":"2階","size":"3×5","no":5,"tsubo":30,"px":[261,430]},{"id":"T3×5-6","kind":"2階","size":"3×5","no":6,"tsubo":30,"px":[261,431]},{"id":"T3×5-7","kind":"2階","size":"3×5","no":7,"tsubo":30,"px":[260,430]},{"id":"T3.5×4.5-1","kind":"2階","size":"3.5×4.5","no":1,"tsubo":31.5,"px":[303,389]},{"id":"T3.5×4.5-2","kind":"2階","size":"3.5×4.5","no":2,"tsubo":31.5,"px":[304,389]},{"id":"T3.5×4.5-3","kind":"2階","size":"3.5×4.5","no":3,"tsubo":31.5,"px":[303,389]},{"id":"T3.5×4.5-4","kind":"2階","size":"3.5×4.5","no":4,"tsubo":31.5,"px":[302,388]},{"id":"T3.5×4.5-5","kind":"2階","size":"3.5×4.5","no":5,"tsubo":31.5,"px":[302,387]},{"id":"T3.5×4.5-6","kind":"2階","size":"3.5×4.5","no":6,"tsubo":31.5,"px":[305,391]},{"id":"T4×4-1","kind":"2階","size":"4×4","no":1,"tsubo":32,"px":[349,350]},{"id":"T4×4-2","kind":"2階","size":"4×4","no":2,"tsubo":32,"px":[349,350]},{"id":"T4×4-3","kind":"2階","size":"4×4","no":3,"tsubo":32,"px":[344,344]},{"id":"T4×4-4","kind":"2階","size":"4×4","no":4,"tsubo":32,"px":[348,347]},{"id":"T4×4-5","kind":"2階","size":"4×4","no":5,"tsubo":32,"px":[348,348]},{"id":"T4×4-6","kind":"2階","size":"4×4","no":6,"tsubo":32,"px":[351,353]}];
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toFixed(d);
+const yen = v => '¥' + Math.round(v).toLocaleString('ja-JP');
+const KEY = 'andlivin-haichi-v1';
+
+// ─────────── 状態 ───────────
+let S = null;
+function defaultState() {
+  const land = G.rectLand(15, 20, 'S', '');
+  return {
+    land, cov: 60, far: 200,
+    planId: PLANS[0] ? PLANS[0].id : '',
+    b: { x: 7.5, y: 12, rot: 0, mirror: false, rooms: [], court: { on: false, attach: 'base', side: 'S', lenA: 5.46, lenB: 2.73, offset: 0, ret: 'start', h: '' } },
+    cars: [{ type: 'normal' }, { type: 'normal' }],
+    carDims: JSON.parse(JSON.stringify(G.CARS)),
+    courtSetback: 0.5, pref: 'north', carMode: 'perp',
+    view: { hH: 3.6, h2: 6.6, h1: 3.3, lat: 34.71, season: 'winter', hour: 12 },
+    fude: null, // {sel:['291-2', ...]} 登記所備付地図から選んだ区画
+    under: null, // {kind:'gsi', lat,lng,layer} | {kind:'image', src, scale, rot, x, y, op}
+  };
+}
+const plan = () => PLANS.find(p => p.id === S.planId) || PLANS[0];
+const st = () => ({ land: S.land, plan: plan(), b: S.b, cars: S.cars, carDims: S.carDims, courtSetback: S.courtSetback, pref: S.pref, carMode: S.carMode || 'perp' });
+
+function save() { try { const c = Object.assign({}, S); if (c.under && c.under.kind === 'image' && c.under.src && c.under.src.length > 4e6) c.under = null; localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { } }
+function load() { try { const t = localStorage.getItem(KEY); if (t) return JSON.parse(t); } catch (e) { } return null; }
+
+// ─────────── 画像 ───────────
+const imgCache = {};
+function getImg(src, cb) {
+  if (!src) return null;
+  if (imgCache[src]) return imgCache[src].complete ? imgCache[src] : null;
+  const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { cb && cb(); draw2(); }; im.src = src; imgCache[src] = im; return null;
+}
+
+// ─────────── 下絵（地図・画像） ───────────
+const under = { canvas: null, w: 0, h: 0, mpp: 1, cx: 0, cy: 0, rot: 0, op: 0.85, ready: false };
+const tileX = (lng, z) => (lng + 180) / 360 * 256 * 2 ** z;
+const tileY = (lat, z) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 256 * 2 ** z; };
+async function loadGsi(lat, lng, layer) {
+  if (!layer || layer === 'none') { under.ready = false; tex3dDirty = true; return; }
+  const z = 18, R = 3, ext = layer === 'seamlessphoto' ? 'jpg' : 'png';
+  const px = tileX(lng, z), py = tileY(lat, z), tx = Math.floor(px / 256), ty = Math.floor(py / 256);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256 * (2 * R + 1);
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#ddd'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const jobs = [];
+  for (let dx = -R; dx <= R; dx++) for (let dy = -R; dy <= R; dy++) jobs.push(new Promise(res => {
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => { ctx.drawImage(im, (dx + R) * 256, (dy + R) * 256); res(); };
+    im.onerror = () => res();
+    im.src = `https://cyberjapandata.gsi.go.jp/xyz/${layer}/${z}/${tx + dx}/${ty + dy}.${ext}`;
+  }));
+  await Promise.all(jobs);
+  // 中心（緯度経度）の画素位置
+  const ox = px - (tx - R) * 256, oy = py - (ty - R) * 256;
+  Object.assign(under, { canvas: cv, w: cv.width, h: cv.height, mpp: 156543.03392 * Math.cos(lat * Math.PI / 180) / 2 ** z, ix: ox, iy: oy, cx: 0, cy: 0, rot: 0, op: 1, ready: true, credit: '出典：国土地理院（地理院タイル）' });
+  S.view.lat = +lat.toFixed(4); $('lat').value = S.view.lat;
+  tex3dDirty = true;
+}
+function loadUnderImage(u) {
+  const im = new Image();
+  im.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0);
+    Object.assign(under, { canvas: cv, w: cv.width, h: cv.height, mpp: u.scale || 0.05, ix: u.ix != null ? u.ix : cv.width / 2, iy: u.iy != null ? u.iy : cv.height / 2, cx: u.x || 0, cy: u.y || 0, rot: u.rot || 0, op: u.op || 0.75, ready: true, credit: '' });
+    tex3dDirty = true; draw2(); rebuild3();
+  };
+  im.src = u.src;
+}
+// 下絵の画素 → 世界座標
+function underToWorld(ix, iy) {
+  const dx = (ix - under.ix) * under.mpp, dy = -(iy - under.iy) * under.mpp, r = under.rot * Math.PI / 180;
+  return [under.cx + Math.cos(r) * dx - Math.sin(r) * dy, under.cy + Math.sin(r) * dx + Math.cos(r) * dy];
+}
+function worldToUnder(x, y) {
+  const r = -under.rot * Math.PI / 180, dx = x - under.cx, dy = y - under.cy;
+  const lx = Math.cos(r) * dx - Math.sin(r) * dy, ly = Math.sin(r) * dx + Math.cos(r) * dy;
+  return [under.ix + lx / under.mpp, under.iy - ly / under.mpp];
+}
+
+// ─────────── 2D 配置図 ───────────
+const c2 = $('c2'); const g2 = c2.getContext('2d');
+const V = { s: 20, ox: 0, oy: 0 }; // 画面 = (x*s+ox, -y*s+oy)
+const W2S = (p) => [p[0] * V.s + V.ox, -p[1] * V.s + V.oy];
+const S2W = (x, y) => [(x - V.ox) / V.s, -(y - V.oy) / V.s];
+let mode = 'select'; // select | trace | calib
+let trace = [], calibPts = [], sel = null, hover = null;
+let EV = null;
+
+function resize2() {
+  const r = c2.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  c2.width = Math.max(10, r.width * d); c2.height = Math.max(10, r.height * d); g2.setTransform(d, 0, 0, d, 0, 0);
+}
+function fit2() {
+  const r = c2.getBoundingClientRect();
+  if (r.width < 20 || r.height < 20) { requestAnimationFrame(() => { resize2(); fit2(); }); return; }
+  const pts = S.land.pts.length ? S.land.pts : [[-10, -10], [10, 10]];
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const pad = 6, w = Math.max(...xs) - Math.min(...xs) + pad * 2, h = Math.max(...ys) - Math.min(...ys) + pad * 2;
+  V.s = Math.min(r.width / w, r.height / h);
+  const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  V.ox = r.width / 2 - cx * V.s; V.oy = r.height / 2 + cy * V.s;
+  draw2();
+}
+function poly2(pts, fill, stroke, lw, dash) {
+  g2.beginPath(); pts.forEach((p, i) => { const q = W2S(p); i ? g2.lineTo(q[0], q[1]) : g2.moveTo(q[0], q[1]); }); g2.closePath();
+  if (fill) { g2.fillStyle = fill; g2.fill(); }
+  if (stroke) { g2.strokeStyle = stroke; g2.lineWidth = lw || 1; g2.setLineDash(dash || []); g2.stroke(); g2.setLineDash([]); }
+}
+function text2(t, p, opt = {}) {
+  const q = W2S(p); g2.font = `${opt.bold ? 'bold ' : ''}${opt.size || 12}px "Noto Sans JP","Yu Gothic UI",sans-serif`;
+  g2.textAlign = opt.align || 'center'; g2.textBaseline = 'middle';
+  if (opt.bg) { const w = g2.measureText(t).width + 8; g2.fillStyle = opt.bg; g2.fillRect(q[0] - (opt.align === 'left' ? 4 : w / 2), q[1] - 9, w, 18); }
+  g2.fillStyle = opt.color || '#333'; g2.fillText(t, q[0], q[1]);
+}
+function closestPair(poly, a, b) { // 多角形と線分の最短の2点
+  let best = { d: Infinity };
+  const proj = (p, s0, s1) => { const dx = s1[0] - s0[0], dy = s1[1] - s0[1], L = dx * dx + dy * dy; let t = L ? ((p[0] - s0[0]) * dx + (p[1] - s0[1]) * dy) / L : 0; t = Math.max(0, Math.min(1, t)); return [s0[0] + t * dx, s0[1] + t * dy]; };
+  for (const p of poly) { const q = proj(p, a, b), d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < best.d) best = { d, p, q }; }
+  for (let i = 0; i < poly.length; i++) for (const e of [a, b]) { const q = proj(e, poly[i], poly[(i + 1) % poly.length]), d = Math.hypot(e[0] - q[0], e[1] - q[1]); if (d < best.d) best = { d, p: q, q: e }; }
+  return best;
+}
+function drawImageRect(img, b, r, mirror) {
+  // ローカルの長方形 r に画像を貼る（図の上＝+y）
+  const p0 = W2S(G.toWorld(b, [r[0], r[3]])); // 左上
+  const ang = -((b.rot || 0) * Math.PI / 180);
+  const w = (r[2] - r[0]) * V.s, h = (r[3] - r[1]) * V.s;
+  g2.save(); g2.translate(p0[0], p0[1]); g2.rotate(ang);
+  if (mirror) { g2.scale(-1, 1); }
+  g2.globalAlpha = 0.95; g2.drawImage(img, 0, 0, w, h); g2.globalAlpha = 1; g2.restore();
+}
+function draw2() {
+  if (!S) return;
+  const r = c2.getBoundingClientRect();
+  g2.clearRect(0, 0, r.width, r.height);
+  g2.fillStyle = '#eef0ea'; g2.fillRect(0, 0, r.width, r.height);
+  // 下絵
+  if (under.ready && $('showUnder').checked) {
+    const p = W2S(underToWorld(0, 0));
+    g2.save(); g2.translate(p[0], p[1]); g2.rotate(-under.rot * Math.PI / 180); g2.globalAlpha = under.op;
+    g2.imageSmoothingEnabled = true; g2.drawImage(under.canvas, 0, 0, under.w * under.mpp * V.s, under.h * under.mpp * V.s);
+    g2.restore(); g2.globalAlpha = 1;
+  }
+  // 周りの建物（地理院）と区画（登記所備付地図）
+  if (FUDE.list.length || FUDE.bldg.length) {
+    for (const p of FUDE.bldg) poly2(p, 'rgba(150,150,150,.45)', 'rgba(110,110,110,.6)', 0.8);
+    const sel = (S.fude && S.fude.sel) || [];
+    for (const p of FUDE.list) {
+      const isSel = sel.includes(p.no), road = /道|水/.test(p.no);
+      poly2(p.pts, isSel ? 'rgba(46,134,222,.12)' : road ? 'rgba(180,180,175,.25)' : null, isSel ? '#2e86de' : 'rgba(90,100,110,.45)', isSel ? 1.6 : 0.7, road ? [3, 3] : null);
+    }
+    if (V.s > 6) for (const p of FUDE.list) { if (/道|水/.test(p.no)) continue; const c = G.centroid(p.pts), q = W2S(c), r0 = c2.getBoundingClientRect(); if (q[0] < 0 || q[1] < 0 || q[0] > r0.width || q[1] > r0.height) continue; text2(p.no, c, { size: 10, color: sel.includes(p.no) ? '#1f5f9e' : 'rgba(70,80,90,.75)' }); }
+  }
+  const land = S.land.pts;
+  const E = land.length >= 3 ? G.edgeInfo(land) : [];
+  // 道路
+  E.forEach((e, i) => {
+    const ed = S.land.edges[i]; if (!ed || ed.type !== 'road') return;
+    const w = +ed.roadWidth || 4, n = e.n;
+    poly2([e.a, e.b, [e.b[0] - n[0] * w, e.b[1] - n[1] * w], [e.a[0] - n[0] * w, e.a[1] - n[1] * w]], 'rgba(120,120,120,.45)');
+    text2(`道路 幅員${fmt(w, 1)}m`, [(e.a[0] + e.b[0]) / 2 - n[0] * w / 2, (e.a[1] + e.b[1]) / 2 - n[1] * w / 2], { color: '#fff', size: 11 });
+  });
+  if (land.length >= 3) {
+    poly2(land, under.ready && $('showUnder').checked ? 'rgba(255,250,235,.25)' : '#f7f3e8', '#c0392b', 2);
+    // 後退線
+    E.forEach((e, i) => {
+      const sb = +(S.land.edges[i] || {}).setback || 0; if (!sb) return;
+      const a = [e.a[0] + e.n[0] * sb, e.a[1] + e.n[1] * sb], b = [e.b[0] + e.n[0] * sb, e.b[1] + e.n[1] * sb];
+      const pa = W2S(a), pb = W2S(b); g2.strokeStyle = 'rgba(192,57,43,.55)'; g2.setLineDash([6, 4]); g2.lineWidth = 1; g2.beginPath(); g2.moveTo(pa[0], pa[1]); g2.lineTo(pb[0], pb[1]); g2.stroke(); g2.setLineDash([]);
+    });
+    // 辺の番号と長さ
+    E.forEach((e, i) => {
+      const m = [(e.a[0] + e.b[0]) / 2 - e.n[0] * 0.9, (e.a[1] + e.b[1]) / 2 - e.n[1] * 0.9];
+      const ed = S.land.edges[i] || {};
+      text2(`辺${i + 1} ${fmt(e.L, 2)}m`, m, { size: 11, bg: hover && hover.edge === i ? '#ffe9a8' : 'rgba(255,255,255,.85)', color: ed.type === 'road' ? '#555' : '#8a2a1f' });
+    });
+    if ($('editVtx').checked) land.forEach(p => { const q = W2S(p); g2.fillStyle = '#c0392b'; g2.beginPath(); g2.arc(q[0], q[1], 5, 0, 7); g2.fill(); });
+  }
+  // 建物
+  const pl = plan();
+  if (pl && EV) {
+    const P = EV.P, b = S.b;
+    const flr = '1';
+    const ng = EV.msg.length > 0;
+    for (const part of P.parts) {
+      const w = G.rectWorld(b, part.r);
+      if (part.kind === 'courtFloor') poly2(w, 'rgba(207,214,217,.85)', '#8a9aa0', 1, [3, 3]);
+    }
+    for (const part of P.parts) {
+      const w = G.rectWorld(b, part.r);
+      if (part.kind === 'base') {
+        // 間取りは出さない（外形だけ）
+        poly2(w, '#fbfaf7', '#333', 2.2);
+        const c = G.toWorld(b, [0, 0]);
+        text2(`${pl.kind === '2階' ? '2階建て' : '平屋'} ${pl.size}`, c, { size: 13, bold: true, color: '#333' });
+        text2(`${fmt(P.W, 2)}m × ${fmt(P.D, 2)}m`, G.toWorld(b, [0, -Math.min(1.2, P.D / 5)]), { size: 11, color: '#555' });
+      } else if (part.kind === 'room') {
+        const show2 = flr === '2' && !part.two;
+        poly2(w, show2 ? 'rgba(232,220,192,.35)' : '#e8dcc0', '#7a6a48', 1.6, show2 ? [4, 3] : null);
+        const c = G.toWorld(b, [(part.r[0] + part.r[2]) / 2, (part.r[1] + part.r[3]) / 2]);
+        text2(`追加${part.idx + 1} ${part.def.label}${part.two ? '(2階)' : ''}`, c, { size: 11, color: '#5a4a2a' });
+      } else if (part.kind === 'wallA' || part.kind === 'wallB') poly2(w, '#555', '#333', 1);
+    }
+    if (P.court) {
+      const f = P.court.floor, c = G.toWorld(b, [(f[0] + f[2]) / 2, (f[1] + f[3]) / 2]);
+      text2(`中庭 ${fmt(P.court.A * P.court.B, 1)}㎡`, c, { size: 11, color: '#3d4b50' });
+    }
+    // 回転のつまみ
+    const top = G.toWorld(b, [0, P.D / 2 + 1.6 / Math.max(0.5, V.s / 20)]);
+    const cen = W2S([b.x, b.y]), tp = W2S(top);
+    g2.strokeStyle = '#4a5a6a'; g2.lineWidth = 1; g2.beginPath(); g2.moveTo(cen[0], cen[1]); g2.lineTo(tp[0], tp[1]); g2.stroke();
+    g2.fillStyle = sel === 'rot' ? '#7a8d6a' : '#4a5a6a'; g2.beginPath(); g2.arc(tp[0], tp[1], 7, 0, 7); g2.fill();
+    if (sel === 'bldg') { const bw = EV.bldg; bw.forEach(w => poly2(w, null, '#2e86de', 2.5)); }
+    // 境界までの距離
+    if ($('showDim').checked && land.length >= 3) {
+      E.forEach((e, i) => {
+        let best = { d: Infinity };
+        for (const w of EV.bldg) { const cp = closestPair(w, e.a, e.b); if (cp.d < best.d) best = cp; }
+        if (!isFinite(best.d) || best.d > 30) return;
+        const need = +(S.land.edges[i] || {}).setback || 0, bad = best.d < need - 0.005;
+        const pa = W2S(best.p), pb = W2S(best.q);
+        g2.strokeStyle = bad ? '#c0392b' : '#2e86de'; g2.lineWidth = 1.2; g2.beginPath(); g2.moveTo(pa[0], pa[1]); g2.lineTo(pb[0], pb[1]); g2.stroke();
+        [pa, pb].forEach(q => { g2.beginPath(); g2.arc(q[0], q[1], 2.5, 0, 7); g2.fillStyle = g2.strokeStyle; g2.fill(); });
+        text2(`${fmt(best.d, 2)}m`, [(best.p[0] + best.q[0]) / 2, (best.p[1] + best.q[1]) / 2], { size: 11, bold: true, color: bad ? '#c0392b' : '#1f5f9e', bg: 'rgba(255,255,255,.9)' });
+      });
+    }
+  }
+  // 車
+  if (EV) EV.carPolys.forEach((cp, i) => {
+    const car = S.cars[i], d = S.carDims[car.type];
+    poly2(cp, 'rgba(255,255,255,.55)', sel === 'car' + i ? '#2e86de' : '#666', sel === 'car' + i ? 2.5 : 1.2, [5, 3]);
+    // 車体
+    const c = Math.cos(car.rot * Math.PI / 180), s = Math.sin(car.rot * Math.PI / 180);
+    const body = [[-d.bw / 2, -d.bl / 2], [d.bw / 2, -d.bl / 2], [d.bw / 2, d.bl / 2], [-d.bw / 2, d.bl / 2]].map(([x, y]) => [car.x + c * x - s * y, car.y + s * x + c * y]);
+    poly2(body, { kei: '#9fc5e8', normal: '#b6d7a8', large: '#f9cb9c' }[car.type], '#555', 1);
+    // 前（道路側）を示す窓
+    const ws = [[-d.bw / 2 + 0.15, -d.bl / 2 + 0.6], [d.bw / 2 - 0.15, -d.bl / 2 + 0.6], [d.bw / 2 - 0.2, -d.bl / 2 + 1.2], [-d.bw / 2 + 0.2, -d.bl / 2 + 1.2]].map(([x, y]) => [car.x + c * x - s * y, car.y + s * x + c * y]);
+    poly2(ws, 'rgba(60,70,90,.6)');
+    text2(`${i + 1}`, [car.x, car.y], { size: 12, bold: true, color: '#333' });
+  });
+  // なぞり中
+  if (mode === 'trace' && trace.length) {
+    g2.strokeStyle = '#e67e22'; g2.lineWidth = 2; g2.beginPath();
+    trace.forEach((p, i) => { const q = W2S(p); i ? g2.lineTo(q[0], q[1]) : g2.moveTo(q[0], q[1]); });
+    if (hover && hover.pt) { const q = W2S(hover.pt); g2.lineTo(q[0], q[1]); }
+    g2.stroke();
+    trace.forEach((p, i) => { const q = W2S(p); g2.fillStyle = i === 0 ? '#c0392b' : '#e67e22'; g2.beginPath(); g2.arc(q[0], q[1], i === 0 ? 7 : 4, 0, 7); g2.fill(); });
+    if (hover && hover.pt && trace.length) { const a = trace[trace.length - 1]; text2(`${fmt(Math.hypot(hover.pt[0] - a[0], hover.pt[1] - a[1]), 2)}m`, hover.pt, { size: 11, bg: '#fff', align: 'left' }); }
+  }
+  if (mode === 'calib') calibPts.forEach(p => { const q = W2S(p); g2.fillStyle = '#8e44ad'; g2.beginPath(); g2.arc(q[0], q[1], 5, 0, 7); g2.fill(); });
+  // 方位と縮尺
+  const nx = r.width - 36, ny = 40;
+  g2.fillStyle = 'rgba(255,255,255,.9)'; g2.beginPath(); g2.arc(nx, ny, 22, 0, 7); g2.fill();
+  g2.fillStyle = '#c0392b'; g2.beginPath(); g2.moveTo(nx, ny - 17); g2.lineTo(nx - 7, ny + 6); g2.lineTo(nx, ny + 1); g2.lineTo(nx + 7, ny + 6); g2.closePath(); g2.fill();
+  g2.font = 'bold 11px sans-serif'; g2.fillStyle = '#333'; g2.textAlign = 'center'; g2.fillText('N', nx, ny + 15);
+  let sb = 1; for (const v of [1, 2, 5, 10, 20, 50]) if (v * V.s < 140) sb = v;
+  g2.fillStyle = '#333'; g2.fillRect(14, r.height - 40, sb * V.s, 4); g2.textAlign = 'left'; g2.fillText(`${sb}m`, 14, r.height - 46);
+  const cr = [];
+  if (under.ready && under.credit && $('showUnder').checked) cr.push(under.credit);
+  if (FUDE.list.length) cr.push('区画：法務省 登記所備付地図（2024年4月公開分・AMX Project）');
+  if (FUDE.bldg.length) cr.push('建物：国土地理院ベクトルタイル');
+  if (cr.length) { g2.font = '10px sans-serif'; g2.textAlign = 'right'; g2.fillStyle = '#333'; g2.fillText(cr.join(' ／ '), r.width - 8, r.height - 8); }
+}
+
+// ─────────── 2D 操作 ───────────
+let drag = null;
+function hitTest(w) {
+  if ($('editVtx').checked) { const i = S.land.pts.findIndex(p => Math.hypot(p[0] - w[0], p[1] - w[1]) * V.s < 9); if (i >= 0) return { t: 'vtx', i }; }
+  if (EV) {
+    const P = EV.P, top = G.toWorld(S.b, [0, P.D / 2 + 1.6 / Math.max(0.5, V.s / 20)]);
+    if (Math.hypot(top[0] - w[0], top[1] - w[1]) * V.s < 10) return { t: 'rot' };
+    for (let i = EV.carPolys.length - 1; i >= 0; i--) if (G.inPoly(w, EV.carPolys[i])) return { t: 'car', i };
+    for (const p of EV.all) if (G.inPoly(w, p)) return { t: 'bldg' };
+  }
+  // 辺の近く
+  const land = S.land.pts;
+  for (let i = 0; i < land.length; i++) if (G.ptSeg(w, land[i], land[(i + 1) % land.length]) * V.s < 6) return { t: 'edge', i };
+  return null;
+}
+function evPos(e) { const r = c2.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+c2.addEventListener('pointerdown', e => {
+  c2.setPointerCapture(e.pointerId);
+  const [sx, sy] = evPos(e), w = S2W(sx, sy);
+  if (e.button === 2 || e.button === 1) { drag = { t: 'pan', sx, sy, ox: V.ox, oy: V.oy }; return; }
+  if (pickMode && mode === 'select') { drag = { t: 'pick', sx, sy, ox: V.ox, oy: V.oy, w }; return; }
+  if (mode === 'trace') {
+    if (trace.length >= 3 && Math.hypot(...[0, 1].map(k => (W2S(trace[0])[k] - [sx, sy][k]))) < 10) { finishTrace(); return; }
+    trace.push(w); draw2(); return;
+  }
+  if (mode === 'calib') {
+    calibPts.push(w); draw2();
+    if (calibPts.length === 2) setTimeout(doCalib, 30);
+    return;
+  }
+  if ($('moveAll').checked && S.land.pts.length >= 3 && G.inPoly(w, S.land.pts)) {
+    drag = { t: 'all', w, snap: JSON.parse(JSON.stringify({ pts: S.land.pts, b: [S.b.x, S.b.y], cars: S.cars.map(c => [c.x, c.y]) })) }; return;
+  }
+  const h = hitTest(w);
+  if (h && h.t === 'vtx') { drag = { t: 'vtx', i: h.i }; return; }
+  if (h && h.t === 'rot') { sel = 'rot'; drag = { t: 'rot' }; return; }
+  if (h && h.t === 'car') { sel = 'car' + h.i; drag = { t: 'car', i: h.i, w, x: S.cars[h.i].x, y: S.cars[h.i].y }; draw2(); return; }
+  if (h && h.t === 'bldg') { sel = 'bldg'; drag = { t: 'bldg', w, x: S.b.x, y: S.b.y }; draw2(); return; }
+  sel = null; drag = { t: 'pan', sx, sy, ox: V.ox, oy: V.oy }; draw2();
+});
+c2.addEventListener('pointermove', e => {
+  const [sx, sy] = evPos(e), w = S2W(sx, sy);
+  if (mode === 'trace') { hover = { pt: w }; draw2(); return; }
+  if (!drag) { const h = hitTest(w); const nh = h && h.t === 'edge' ? { edge: h.i } : null; if (JSON.stringify(nh) !== JSON.stringify(hover)) { hover = nh; draw2(); } c2.style.cursor = h ? (h.t === 'edge' ? 'pointer' : 'move') : 'default'; return; }
+  if (drag.t === 'pick') { if (Math.hypot(sx - drag.sx, sy - drag.sy) >= 5) { V.ox = drag.ox + sx - drag.sx; V.oy = drag.oy + sy - drag.sy; draw2(); } return; }
+  if (drag.t === 'pan') { V.ox = drag.ox + sx - drag.sx; V.oy = drag.oy + sy - drag.sy; draw2(); return; }
+  if (drag.t === 'bldg') { S.b.x = drag.x + w[0] - drag.w[0]; S.b.y = drag.y + w[1] - drag.w[1]; changed(false); return; }
+  if (drag.t === 'car') { const c = S.cars[drag.i]; c.x = drag.x + w[0] - drag.w[0]; c.y = drag.y + w[1] - drag.w[1]; changed(false); return; }
+  if (drag.t === 'vtx') { S.land.pts[drag.i] = w; changed(false); return; }
+  if (drag.t === 'all') {
+    const dx = w[0] - drag.w[0], dy = w[1] - drag.w[1], s = drag.snap;
+    S.land.pts = s.pts.map(p => [p[0] + dx, p[1] + dy]); S.b.x = s.b[0] + dx; S.b.y = s.b[1] + dy;
+    S.cars.forEach((c, i) => { c.x = s.cars[i][0] + dx; c.y = s.cars[i][1] + dy; });
+    changed(false); return;
+  }
+  if (drag.t === 'rot') {
+    let a = Math.atan2(w[1] - S.b.y, w[0] - S.b.x) * 180 / Math.PI - 90;
+    a = e.shiftKey ? Math.round(a) : Math.round(a / 5) * 5;
+    S.b.rot = ((a % 360) + 360) % 360; $('bRot').value = S.b.rot; changed(false); return;
+  }
+});
+c2.addEventListener('pointerup', e => {
+  if (drag && drag.t === 'pick') { const [sx, sy] = evPos(e); if (Math.hypot(sx - drag.sx, sy - drag.sy) < 5) pickAt(drag.w); drag = null; return; }
+  const d = drag; drag = null; if (d && d.t !== 'pan') changed(true);
+});
+c2.addEventListener('dblclick', e => {
+  const w = S2W(...evPos(e)), h = hitTest(w);
+  if (h && h.t === 'car') { S.cars[h.i].rot = (S.cars[h.i].rot + 90) % 360; changed(true); }
+  if (h && h.t === 'edge') { const ed = S.land.edges[h.i]; ed.type = ed.type === 'road' ? 'neighbor' : 'road'; renderEdges(); changed(true); }
+});
+c2.addEventListener('contextmenu', e => e.preventDefault());
+c2.addEventListener('wheel', e => {
+  e.preventDefault(); const [sx, sy] = evPos(e), w = S2W(sx, sy);
+  V.s = Math.max(1, Math.min(400, V.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+  V.ox = sx - w[0] * V.s; V.oy = sy + w[1] * V.s; draw2();
+}, { passive: false });
+window.addEventListener('keydown', e => {
+  if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (mode === 'trace') {
+    if (e.key === 'Escape') { mode = 'select'; trace = []; tip(''); draw2(); }
+    if (e.key === 'Backspace') { trace.pop(); draw2(); }
+    if (e.key === 'Enter' && trace.length >= 3) finishTrace();
+    return;
+  }
+  const d = e.shiftKey ? 0.01 : 0.1, mv = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, d], ArrowDown: [0, -d] }[e.key];
+  if (!mv || !sel) return;
+  e.preventDefault();
+  const o = sel === 'bldg' || sel === 'rot' ? S.b : sel.startsWith('car') ? S.cars[+sel.slice(3)] : null;
+  if (o) { o.x += mv[0]; o.y += mv[1]; changed(true); }
+});
+function tip(t) { const el = $('modeTip'); el.textContent = t; el.style.display = t ? 'block' : 'none'; }
+function startTrace() { if (pickMode) $('pickFude').onclick(); if (!under.ready && !(S.under && S.under.kind === 'gsi') && $('landMode').value !== 'pts') { alert('先に地図か画像を出してください。'); return; } mode = 'trace'; trace = []; sel = null; tip('敷地の角を順にクリック。最初の点をクリック（またはEnter）で閉じる。Backspace：1つ戻す ／ Esc：やめる'); showTab('2'); }
+function finishTrace() {
+  if (trace.length < 3) return;
+  const pts = trace.slice(); if (G.area(pts) < 0) pts.reverse();
+  setLand(pts.map(p => [+p[0].toFixed(3), +p[1].toFixed(3)]));
+  mode = 'select'; trace = []; tip('');
+  alert('敷地を閉じました。辺の一覧で「道路」の辺を選んでください（配置図で辺をダブルクリックしても切り替わります）。');
+}
+function doCalib() {
+  const [a, b] = calibPts; calibPts = []; mode = 'select'; tip('');
+  const L = parseFloat(prompt('2点の間の実際の長さ（m）を入れてください', ''));
+  if (!(L > 0)) { draw2(); return; }
+  const ia = worldToUnder(...a), ib = worldToUnder(...b), dpx = Math.hypot(ib[0] - ia[0], ib[1] - ia[1]);
+  // 1点目の位置を保ったまま縮尺を変える
+  under.mpp = L / dpx; under.ix = ia[0]; under.iy = ia[1]; under.cx = a[0]; under.cy = a[1];
+  S.under = Object.assign(S.under || {}, { scale: under.mpp, ix: under.ix, iy: under.iy, x: under.cx, y: under.cy });
+  tex3dDirty = true; save(); fit2(); rebuild3();
+}
+
+// ─────────── 土地 ───────────
+function setLand(pts, edges) {
+  S.land.pts = pts;
+  S.land.edges = edges || pts.map(() => ({ type: 'neighbor', setback: 1.0, roadWidth: 4 }));
+  renderEdges(); changed(true); fit2();
+}
+function renderEdges() {
+  const E = S.land.pts.length >= 3 ? G.edgeInfo(S.land.pts) : [];
+  let h = '<tr><th>辺</th><th>長さ</th><th>種別</th><th>後退(m)</th><th>道路幅</th></tr>';
+  E.forEach((e, i) => {
+    const ed = S.land.edges[i] || (S.land.edges[i] = { type: 'neighbor', setback: 1, roadWidth: 4 });
+    h += `<tr data-i="${i}"><td>${i + 1}</td><td>${fmt(e.L, 2)}</td><td><select data-k="type"><option value="neighbor"${ed.type !== 'road' ? ' selected' : ''}>隣地</option><option value="road"${ed.type === 'road' ? ' selected' : ''}>道路</option></select></td>
+      <td><input type="number" data-k="setback" step="0.1" value="${ed.setback}"></td><td>${ed.type === 'road' ? `<input type="number" data-k="roadWidth" step="0.5" value="${ed.roadWidth || 4}">` : ''}</td></tr>`;
+  });
+  $('edgeTbl').innerHTML = h;
+  $('edgeTbl').querySelectorAll('tr[data-i]').forEach(tr => {
+    const i = +tr.dataset.i;
+    tr.onmouseenter = () => { hover = { edge: i }; draw2(); };
+    tr.onmouseleave = () => { hover = null; draw2(); };
+    tr.querySelectorAll('[data-k]').forEach(el => el.onchange = () => {
+      const k = el.dataset.k; S.land.edges[i][k] = k === 'type' ? el.value : +el.value; if (k === 'type') renderEdges(); changed(true);
+    });
+  });
+}
+
+// ─────────── プラン選択 ───────────
+const SIZES = { '平屋': ['4×6', '5×5', '4×6.5', '4×7'], '2階': ['3.5×3.5', '2.5×5', '3×5', '3.5×4.5', '4×4'] };
+function fillPlanSel() {
+  const p = plan(); if (!p) return;
+  $('pKind').value = p.kind;
+  $('pSize').innerHTML = SIZES[p.kind].map(s => { const q = PLANS.find(x => x.kind === p.kind && x.size === s); return `<option value="${s}">${s}（${q ? q.tsubo : ''}坪）</option>`; }).join('');
+  $('pSize').value = p.size;
+  $('pNo').innerHTML = PLANS.filter(x => x.kind === p.kind && x.size === p.size).map(x => `<option value="${x.id}">No${x.no}</option>`).join('');
+  $('pNo').value = p.id;
+}
+$('pKind').onchange = () => { const q = PLANS.find(x => x.kind === $('pKind').value); S.planId = q.id; if (q.kind === '平屋') S.b.rooms.forEach(r => r.floor = '平屋'); fillPlanSel(); renderRooms(); changed(true); };
+$('pSize').onchange = () => { const q = PLANS.find(x => x.kind === $('pKind').value && x.size === $('pSize').value); S.planId = q.id; fillPlanSel(); changed(true); };
+$('pNo').onchange = () => { S.planId = $('pNo').value; fillPlanSel(); changed(true); };
+
+// ─────────── 追加部屋 ───────────
+const SIDE_L = { N: '上', S: '下', E: '右', W: '左' };
+function renderRooms() {
+  const p = plan(); let h = '';
+  for (let i = 0; i < 2; i++) {
+    const r = S.b.rooms[i];
+    h += `<div class="card"><h4><label><input type="checkbox" data-r="${i}" data-k="on"${r ? ' checked' : ''}> プラスワンルーム ${i + 1}</label></h4>`;
+    if (r) {
+      h += `<div class="row"><label>大きさ</label><select data-r="${i}" data-k="size">${Object.entries(G.ROOMS).map(([k, v]) => `<option value="${k}"${r.size === k ? ' selected' : ''}>${v.label}</option>`).join('')}</select>
+        <label style="min-width:auto"><input type="checkbox" data-r="${i}" data-k="rot"${r.rot ? ' checked' : ''}>90°回す</label></div>
+        <div class="row"><label>付ける面</label><select data-r="${i}" data-k="side">${['S', 'N', 'E', 'W'].map(s => `<option value="${s}"${r.side === s ? ' selected' : ''}>${SIDE_L[s]}</option>`).join('')}</select>
+        ${i === 1 ? `<select data-r="${i}" data-k="attach"><option value="base"${r.attach !== 'room0' ? ' selected' : ''}>ベースに</option><option value="room0"${r.attach === 'room0' ? ' selected' : ''}>部屋1に</option></select>` : ''}</div>
+        <div class="row"><label>端からの位置</label><input type="number" data-r="${i}" data-k="offset" step="0.455" value="${r.offset}"> m
+        ${p.kind === '2階' ? `<select data-r="${i}" data-k="floor"><option value="平屋"${r.floor !== '2階' ? ' selected' : ''}>平屋の部屋</option><option value="2階"${r.floor === '2階' ? ' selected' : ''}>2階の部屋</option></select>` : ''}</div>
+        <div class="note" data-contact="${i}"></div>`;
+    }
+    h += '</div>';
+  }
+  $('roomsBox').innerHTML = h;
+  $('roomsBox').querySelectorAll('[data-k]').forEach(el => el.onchange = () => {
+    const i = +el.dataset.r, k = el.dataset.k;
+    if (k === 'on') { if (el.checked) S.b.rooms[i] = { size: '4.5', side: i ? 'E' : 'S', offset: 0, rot: false, floor: '平屋', attach: 'base' }; else S.b.rooms.splice(i, 1); renderRooms(); }
+    else S.b.rooms[i][k] = el.type === 'checkbox' ? el.checked : k === 'offset' ? +el.value : el.value;
+    changed(true);
+  });
+}
+
+// ─────────── 中庭 ───────────
+function bindCourt() {
+  const c = S.b.court;
+  $('cOn').checked = c.on; $('cAtt').value = c.attach || 'base'; $('cSide').value = c.side; $('cA').value = c.lenA; $('cB').value = c.lenB; $('cOff').value = c.offset; $('cRet').value = c.ret; $('cH').value = c.h; $('cSet').value = S.courtSetback;
+  $('cBox').classList.toggle('hide', !c.on);
+}
+[['cOn', 'on', 'checked'], ['cAtt', 'attach'], ['cSide', 'side'], ['cA', 'lenA', 'num'], ['cB', 'lenB', 'num'], ['cOff', 'offset', 'num'], ['cRet', 'ret'], ['cH', 'h']].forEach(([id, k, t]) => {
+  $(id).onchange = () => { const el = $(id); S.b.court[k] = t === 'checked' ? el.checked : t === 'num' ? +el.value : el.value; $('cBox').classList.toggle('hide', !S.b.court.on); changed(true); };
+});
+$('cSet').onchange = () => { S.courtSetback = +$('cSet').value; changed(true); };
+
+// ─────────── 車 ───────────
+function renderCars() {
+  $('carN').value = S.cars.length;
+  $('carsBox').innerHTML = S.cars.map((c, i) => `<div class="row"><label>${i + 1}台目</label><select data-c="${i}">${Object.entries(S.carDims).map(([k, v]) => `<option value="${k}"${c.type === k ? ' selected' : ''}>${v.label}</option>`).join('')}</select></div>`).join('');
+  $('carsBox').querySelectorAll('select').forEach(el => el.onchange = () => { S.cars[+el.dataset.c].type = el.value; changed(true); });
+  $('carDimTbl').innerHTML = '<tr><th>1台分の広さ</th><th>幅(m)</th><th>長さ(m)</th></tr>' + Object.entries(S.carDims).map(([k, v]) => `<tr><td>${v.label}</td><td><input type="number" step="0.1" data-d="${k}" data-k="w" value="${v.w}"></td><td><input type="number" step="0.1" data-d="${k}" data-k="l" value="${v.l}"></td></tr>`).join('');
+  $('carDimTbl').querySelectorAll('input').forEach(el => el.onchange = () => { S.carDims[el.dataset.d][el.dataset.k] = +el.value; changed(true); });
+}
+$('carN').onchange = () => {
+  const n = +$('carN').value;
+  while (S.cars.length < n) { const l = S.cars[S.cars.length - 1]; S.cars.push({ type: l ? l.type : 'normal', x: S.b.x + 8, y: S.b.y, rot: 0 }); }
+  S.cars.length = n; renderCars(); changed(true);
+};
+
+// ─────────── 自動配置 ───────────
+function runAuto() {
+  if (S.land.pts.length < 3) { alert('先に土地を入れてください。'); return; }
+  S.cars.forEach(c => { if (c.x == null) { c.x = 0; c.y = 0; c.rot = 0; } });
+  const btn = $('auto'); btn.textContent = '計算中…'; btn.disabled = true;
+  setTimeout(() => {
+    let r = G.autoLayout(st(), { fixRot: $('fixRot').checked }), alt = '';
+    const cm = S.carMode || 'perp';
+    if (!r.ok && cm !== 'auto' && S.cars.length && /駐車場/.test(r.note || '')) { // 選んだ並べ方で入らないときは他の並べ方を試す
+      for (const m of ['perp', 'tandem', 'para'].filter(m => m !== cm)) {
+        const r2 = G.autoLayout(Object.assign(st(), { carMode: m }), { fixRot: $('fixRot').checked });
+        if (r2.ok) { r = r2; alt = `「${CAR_MODE_J[cm]}」では入らないため、「${CAR_MODE_J[m]}」で置きました。`; break; }
+      }
+    }
+    S.b = Object.assign(S.b, { x: r.b.x, y: r.b.y, rot: r.b.rot }); // 丸めない（斜めの土地で角が数mm外に出るため）
+    if (r.ok) S.cars = r.cars.map(c => Object.assign({}, c));
+    else placeCarsLoose();
+    $('bRot').value = Math.round(S.b.rot * 10) / 10;
+    autoNote = r.ok ? '' : r.note;
+    btn.textContent = '自動で配置する'; btn.disabled = false;
+    changed(true);
+    if (alt) { autoNote = alt; renderRes(); } // 次に何か変えると消える
+  }, 20);
+}
+let autoNote = '';
+const CAR_MODE_J = { perp: '並列', tandem: '前後に2台ずつ', para: '縦列', auto: 'おまかせ' };
+function placeCarsLoose() { // 置けないときは土地の外の横に並べて見せる
+  const xs = S.land.pts.map(p => p[0]), ys = S.land.pts.map(p => p[1]);
+  let x = Math.max(...xs) + 2;
+  S.cars.forEach(c => { const d = S.carDims[c.type]; c.x = x + d.w / 2; c.y = Math.min(...ys) + d.l / 2; c.rot = 0; x += d.w + 0.3; });
+}
+$('auto').onclick = runAuto;
+$('pref').onchange = () => { S.pref = $('pref').value; save(); };
+$('carMode').onchange = () => { S.carMode = $('carMode').value; if (S.cars.length && S.land.pts.length >= 3) runAuto(); else save(); };
+
+// ─────────── 向き ───────────
+$('bRot').onchange = () => { S.b.rot = +$('bRot').value || 0; changed(true); };
+$('rotL').onclick = () => { S.b.rot = (S.b.rot + 90) % 360; $('bRot').value = S.b.rot; changed(true); };
+$('rotR').onclick = () => { S.b.rot = (S.b.rot + 270) % 360; $('bRot').value = S.b.rot; changed(true); };
+$('rotRoad').onclick = () => {
+  const E = G.edgeInfo(S.land.pts); const ri = S.land.edges.map((e, i) => i).filter(i => S.land.edges[i].type === 'road').sort((a, b) => E[b].L - E[a].L)[0];
+  if (ri == null) { alert('道路の辺がありません。'); return; }
+  // 図面の下（S）を道路に向ける
+  S.b.rot = Math.round(((E[ri].ang % 360) + 360) % 360 * 10) / 10; $('bRot').value = S.b.rot; changed(true);
+};
+
+// ─────────── 結果の表示 ───────────
+function renderRes() {
+  const p = plan(); if (!p || !EV) return;
+  const sm = G.summary(st(), EV);
+  const tsubo = a => fmt(a / 3.30579, 2);
+  let h = `<div class="grid">
+    <div>プラン</div><div><b>${p.kind === '2階' ? '2階建て' : '平屋'} ${p.size} No${p.no}</b>（${p.tsubo}坪）</div>
+    <div>敷地面積</div><div>${fmt(sm.landA, 2)}㎡（${tsubo(sm.landA)}坪）</div>
+    <div>建物の外形</div><div>${fmt(sm.bA, 2)}㎡（壁芯） ／ 建蔽率の目安 <b style="color:${sm.cover > S.cov ? 'var(--ng)' : 'inherit'}">${fmt(sm.cover, 1)}%</b>（上限${S.cov}%）<br><span class="note">軒・ポーチ・玄関の窪みは含まないため、実際の建築面積・建蔽率は数％変わります。境界までの距離も壁芯からです（外壁の面は約9cm近い）。</span></div>
+    <div>延床面積</div><div>${fmt(sm.fl, 2)}㎡（${tsubo(sm.fl)}坪） ／ 容積率 <b style="color:${sm.far > S.far ? 'var(--ng)' : 'inherit'}">${fmt(sm.far, 1)}%</b></div>
+    <div>本体＋追加部屋</div><div><b>${yen(sm.price)}</b>（税込 ${yen(sm.price * 1.1)}）</div>`;
+  if (sm.courtA != null) h += `<div>中庭</div><div>${fmt(sm.courtA, 2)}㎡（${tsubo(sm.courtA)}坪・${fmt(sm.courtA / 1.6562, 1)}帖） 壁 ${fmt(sm.wallLen, 2)}m（${fmt(sm.wallLen / 0.91, 1)}モジュール）</div>`;
+  h += '</div><div id="msgs">';
+  const msgs = EV.msg.slice();
+  if (sm.cover > S.cov) msgs.push({ lv: 'ng', t: `建蔽率が上限（${S.cov}%）を超えています。` });
+  if (sm.far > S.far) msgs.push({ lv: 'ng', t: `容積率が上限（${S.far}%）を超えています。` });
+  if (autoNote) msgs.unshift({ lv: 'info', t: autoNote });
+  if (!msgs.length) msgs.push({ lv: 'ok', t: 'ルール・後退距離・駐車場とも問題ありません。' });
+  h += msgs.map(m => `<div class="${m.lv}">${m.t}</div>`).join('') + '</div>';
+  $('res').innerHTML = h;
+  EV.P.rooms.forEach(r => { const el = document.querySelector(`[data-contact="${r.idx}"]`); if (el) el.textContent = `ベース等との接触：外周の ${Math.round((r.contact || 0) * 100)}%`; });
+  $('cAm').textContent = `${fmt(S.b.court.lenA / 0.91, 1)}モジュール`; $('cBm').textContent = `${fmt(S.b.court.lenB / 0.91, 1)}モジュール`;
+}
+
+// ─────────── 変更のたびに ───────────
+let saveT = null;
+function changed(full) {
+  if (full && !drag) keepInside();
+  EV = G.evaluate(st());
+  if (full) autoNoteClearIfOk();
+  draw2(); renderRes();
+  rebuild3();
+  if (full) surLandChanged();
+  clearTimeout(saveT); saveT = setTimeout(save, 400);
+}
+function autoNoteClearIfOk() { if (noteKeep) { noteKeep = false; return; } if (EV && !EV.msg.length) autoNote = ''; }
+let noteKeep = false;
+// 部屋・中庭を足した、向きを変えた、後退距離を変えた等で建物（中庭の壁を含む）がはみ出したら、向きはそのまま一番近い入る位置へ動かす
+function keepInside() {
+  if (!$('keepIn').checked || S.land.pts.length < 3) return;
+  const nv = G.nearestValid(st());
+  if (!nv) { autoNote = '後退距離の内側に入る位置が近くにありません。「自動で配置する」を押すか、建物の大きさ・後退距離を見直してください。'; noteKeep = true; return; }
+  if (nv.moved < 1e-6) return;
+  S.b.x = nv.x; S.b.y = nv.y;
+  const ev = G.evaluate(Object.assign(st(), { cars: [] })); // 動かした建物と車が重なったら車を置き直す
+  if (S.cars.some(c => ev.all.some(w => G.convexOverlap(G.carRect(c, S.carDims), w)))) { const cs = G.placeCars(st(), ev.all, {}); if (cs) S.cars = cs.map(c => Object.assign({}, c)); }
+  autoNote = `建物が後退距離からはみ出したので、向きはそのままで近い位置へ ${fmt(nv.moved, 2)}m 動かしました。`; noteKeep = true;
+}
+
+// ─────────── タブ ───────────
+function showTab(t) {
+  $('tab2').classList.toggle('on', t === '2'); $('tab3').classList.toggle('on', t === '3'); $('tabB').classList.toggle('on', t === 'B');
+  $('v2').classList.toggle('hide', t === '3'); $('v3').classList.toggle('hide', t === '2');
+  setTimeout(() => { resize2(); draw2(); if (t !== '2') { init3().then(() => { resize3(); rebuild3(true); }); } }, 30);
+}
+$('tab2').onclick = () => showTab('2'); $('tab3').onclick = () => showTab('3'); $('tabB').onclick = () => showTab('B');
+['showDim', 'showUnder'].forEach(id => $(id).onchange = () => { draw2(); rebuild3(); });
+$('fit').onclick = () => { fit2(); camPreset('bird'); };
+window.addEventListener('resize', () => { resize2(); draw2(); resize3(); });
+
+// ─────────── 土地の入力 ───────────
+$('landMode').onchange = () => { const m = $('landMode').value; ['Rect', 'Map', 'Image', 'Pts'].forEach(k => $('lm' + k).classList.toggle('hide', m !== k.toLowerCase())); if (m === 'pts') $('ptsTxt').value = S.land.pts.map(p => `${fmt(p[0], 3)},${fmt(p[1], 3)}`).join('\n'); };
+$('lrMake').onclick = () => {
+  const l = G.rectLand(+$('lrW').value, +$('lrD').value, $('lrRoad').value, $('lrCorner').value);
+  under.ready = false; S.under = null; S.fude = null; clearFude(); setLand(l.pts, l.edges); tex3dDirty = true;
+};
+$('ptsApply').onclick = () => {
+  const pts = $('ptsTxt').value.split(/\n/).map(l => l.split(/[,\s\t]+/).filter(Boolean).map(Number)).filter(a => a.length >= 2 && a.every(isFinite)).map(a => [a[0], a[1]]);
+  if (pts.length < 3) { alert('3点以上入れてください。'); return; }
+  if (G.area(pts) < 0) pts.reverse();
+  setLand(pts);
+};
+// Googleマップの短縮リンクを、PC内の中継（server.js）でほどく
+async function resolveShort(u) {
+  const bases = [];
+  if (/^https?:$/.test(location.protocol) && /^(127\.0\.0\.1|localhost)$/.test(location.hostname)) bases.push('');
+  bases.push('http://127.0.0.1:8841');
+  for (const b of bases) {
+    try {
+      const r = await fetch(`${b}/resolve?u=${encodeURIComponent(u)}`);
+      if (r.ok) { const j = await r.json(); if (j.url) return j.url; }
+    } catch (e) { }
+  }
+  return null;
+}
+function parseLoc(q) {
+  q = q.trim();
+  if (/maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs/.test(q)) return { short: (q.match(/https?:\/\/\S+/) || [q])[0] };
+  if (/athome\.co\.jp|suumo\.jp|homes\.co\.jp/.test(q)) return { err: '物件ページはこのツールから読めません。物件の住所（町名まで・番地まで）を入れてください。区画図は画像で保存して「公図・区画図の画像から」で使えます。' };
+  let m = q.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || q.match(/[?&](?:q|query|ll|center)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/) || q.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || q.match(/^\s*(-?\d{1,2}\.\d+)\s*[,，\s]\s*(-?\d{2,3}\.\d+)\s*$/);
+  if (m) return { lat: +m[1], lng: +m[2] };
+  return { addr: q.replace(/^https?:\/\/\S+/, '') };
+}
+$('mapGo').onclick = async () => {
+  const q = $('mapQ').value; if (!q.trim()) return;
+  let r = parseLoc(q); if (r.err) { alert(r.err); return; }
+  $('mapGo').textContent = '読み込み中…';
+  if (r.short) {
+    const full = await resolveShort(r.short);
+    if (!full) { $('mapGo').textContent = '土地を読み込む'; alert(/github\.io$/.test(location.hostname) ? 'Webで開いたツールでは、Googleマップの短縮リンク（maps.app.goo.gl）を読めません。リンクを一度ブラウザで開き、アドレスバーに出る長いURLを貼ってください。住所を入れても読み込めます。' : '短縮リンクを読めませんでした。同じフォルダの「配置検討ツールを開く.bat」からツールを開くと、短縮リンクをそのまま使えます（または、ブラウザでリンクを開いたあとの長いURLか住所を貼ってください）。'); return; }
+    r = parseLoc(full);
+    if (!r.lat) { $('mapGo').textContent = '土地を読み込む'; alert('リンク先に場所の座標が見つかりませんでした。ピンを立てた場所のリンクか、住所を入れてください。'); return; }
+    const nm = decodeURIComponent((full.match(/\/maps\/place\/([^/]+)/) || [])[1] || '').replace(/\+/g, ' ');
+    if (nm) $('mapQ').title = '読み込んだ場所：' + nm;
+  }
+  let lat = r.lat, lng = r.lng;
+  try {
+    if (r.addr) {
+      const res = await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q=' + encodeURIComponent(r.addr));
+      const js = await res.json();
+      if (!js.length) { alert('住所が見つかりませんでした。町名までにするか、Googleマップの長いURLを貼ってください。'); return; }
+      [lng, lat] = js[0].geometry.coordinates;
+      if (js[0].properties.title !== r.addr) $('mapQ').title = '見つかった場所：' + js[0].properties.title;
+    }
+    S.under = { kind: 'gsi', lat, lng, layer: $('mapLayer').value };
+    S.fude = { sel: [] };
+    S.view.lat = +lat.toFixed(4); $('lat').value = S.view.lat;
+    await loadGsi(lat, lng, $('mapLayer').value);
+    const r2 = c2.getBoundingClientRect(); V.s = Math.min(r2.width, r2.height) / 60; V.ox = r2.width / 2; V.oy = r2.height / 2;
+    draw2();
+    $('mapGo').textContent = '区画を読み込み中…';
+    await loadFude(lat, lng);
+    const hit = FUDE.list.length ? G.parcelAt(FUDE.list, [0, 0]) : null;
+    if (hit) {
+      S.fude.sel = [hit.no]; applyFudeLand();
+    } else {
+      fudeStatus(FUDE.list.length ? 'ピンの場所に区画が見つかりませんでした。「区画を選び直す」で区画をクリックするか、敷地をなぞってください。' : 'この場所は登記所備付地図のデータがありません（公図が任意座標の地域など）。敷地をなぞるか、区画図の画像を使ってください。');
+      if (!FUDE.list.length) { if ($('mapLayer').value === 'none') { $('mapLayer').value = 'pale'; S.under.layer = 'pale'; await loadGsi(lat, lng, 'pale'); } startTrace(); }
+    }
+    // 周りの建物・道路は模型で自動表示
+    if (!surOn()) SUR.mode = 'model'; $('surr').value = SUR.mode;
+    if (T.ready) setSurroundings(SUR.mode);
+    draw2(); save();
+  } catch (e) { console.error(e); alert('読み込めませんでした（ネットにつながっているか確かめてください）。'); }
+  finally { $('mapGo').textContent = '土地を読み込む'; }
+};
+$('traceMap').onclick = () => { if (S.under && S.under.kind === 'gsi' && $('mapLayer').value === 'none') { $('mapLayer').value = 'pale'; $('mapLayer').onchange(); } startTrace(); };
+$('traceImg').onclick = startTrace;
+$('mapLayer').onchange = async () => { if (S.under && S.under.kind === 'gsi') { S.under.layer = $('mapLayer').value; await loadGsi(S.under.lat, S.under.lng, S.under.layer); draw2(); rebuild3(); save(); } };
+
+// ─────────── 登記所備付地図（法務省）の区画・周りの建物と道路（国土地理院） ───────────
+// 区画：AMX Project が法務省の地図XML（2024年4月公開分）をPMTilesにしたもの（z14〜16、CORS可・無料）
+// 建物・道路：地理院ベクトルタイル（experimental_bvmap、z16）。PLATEAUの建物がない市の3Dにも使う
+const FUDE = { list: [], bldg: [], roads: [], lat: null, lng: null, attr: {} };
+const FUDE_URL = 'https://data.source.coop/smartmaps/amx-2024-04/MojMap_amx_2024.pmtiles';
+const fudeStatus = t => { $('fudeSt').textContent = t || ''; };
+function clearFude() { Object.assign(FUDE, { list: [], bldg: [], roads: [], lat: null, lng: null, attr: {} }); fudeStatus(''); if (pickMode) $('pickFude').onclick(); }
+let PC = null;
+async function polyUnion() { if (!PC) { const m = await import('polygon-clipping'); PC = m.default || m; } return PC.union; }
+async function loadFude(lat, lng) {
+  if (FUDE.lat === lat && FUDE.lng === lng && FUDE.list.length) return;
+  Object.assign(FUDE, { list: [], bldg: [], roads: [], lat, lng, attr: {} });
+  const { VectorTile } = await import('@mapbox/vector-tile'); const Pbf = (await import('pbf')).default;
+  const union = await polyUnion();
+  const z = 16, mpp = 156543.03392 * Math.cos(lat * Math.PI / 180) / 2 ** z;
+  const cx = tileX(lng, z), cy = tileY(lat, z), tx = Math.floor(cx / 256), ty = Math.floor(cy / 256);
+  const toM = (x0, y0, ext) => q => [+(((x0 * 256 + q.x / ext * 256) - cx) * mpp).toFixed(3), +(-((y0 * 256 + q.y / ext * 256) - cy) * mpp).toFixed(3)];
+  const near = (pts, R) => pts.some(q => Math.hypot(q[0], q[1]) < R);
+  const tiles = []; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) tiles.push([tx + dx, ty + dy]);
+  // 区画
+  try {
+    const { PMTiles } = await import('pmtiles'); const pm = new PMTiles(FUDE_URL);
+    const raw = [];
+    await Promise.all(tiles.map(async ([x, y]) => {
+      const t = await pm.getZxy(z, x, y); if (!t) return;
+      const L = new VectorTile(new Pbf(new Uint8Array(t.data))).layers.fude; if (!L) return;
+      for (let i = 0; i < L.length; i++) {
+        const f = L.feature(i); const pr = f.properties;
+        for (const ring of f.loadGeometry()) { const pts = ring.map(toM(x, y, f.extent || 4096)); if (near(pts, 160)) raw.push({ no: pr['地番'], pts }); }
+        if (!FUDE.attr.name && pr['地図名']) { const c0 = ring0(f, toM(x, y, f.extent || 4096)); if (c0 && G.inPoly([0, 0], c0)) FUDE.attr = { name: pr['地図名'], acc: pr['精度区分'] || '', kind: pr['座標値種別'] || '', area: pr['地番区域'] || '' }; }
+      }
+    }));
+    FUDE.list = G.mergeParcels(raw, union);
+  } catch (e) { console.warn('区画', e); }
+  // 周りの建物と道路
+  try {
+    await Promise.all(tiles.map(async ([x, y]) => {
+      const r = await fetch(`https://cyberjapandata.gsi.go.jp/xyz/experimental_bvmap/${z}/${x}/${y}.pbf`); if (!r.ok) return;
+      const vt = new VectorTile(new Pbf(new Uint8Array(await r.arrayBuffer())));
+      const B = vt.layers.building, R = vt.layers.road;
+      if (B) for (let i = 0; i < B.length; i++) { const f = B.feature(i); if (f.type !== 3) continue; for (const ring of f.loadGeometry()) { const pts = ring.map(toM(x, y, f.extent || 4096)); if (near(pts, 200) && Math.abs(G.area(pts)) > 4) FUDE.bldg.push(G.cleanRing(pts, 0.05, 0.5)); } }
+      if (R) for (let i = 0; i < R.length; i++) { const f = R.feature(i); if (f.type !== 2) continue; const rk = +f.properties.rnkWidth; const w = [2.5, 4.5, 8, 15, 22][rk] || 4; for (const line of f.loadGeometry()) { const pts = line.map(toM(x, y, f.extent || 4096)); if (near(pts, 260)) FUDE.roads.push({ pts, w }); } }
+    }));
+    // タイルの境目で切れた建物は重なるだけなので、そのまま使う（中心が同じものは1つに）
+    const seen = new Set(); FUDE.bldg = FUDE.bldg.filter(p => { const c = G.centroid(p), k = Math.round(c[0] * 2) + ',' + Math.round(c[1] * 2); if (seen.has(k)) return false; seen.add(k); return true; });
+  } catch (e) { console.warn('建物', e); }
+}
+function ring0(f, tm) { try { return f.loadGeometry()[0].map(tm); } catch (e) { return null; } }
+async function applyFudeLand(keepLayout) {
+  const sel = FUDE.list.filter(p => S.fude.sel.includes(p.no));
+  if (!sel.length) { draw2(); return; }
+  const union = await polyUnion();
+  const pts = G.landFromParcels(sel, union);
+  if (pts.length < 3) return;
+  const edges = G.detectEdges(pts, FUDE.list, S.fude.sel);
+  // 敷地の真ん中に建物を置いてから自動配置
+  const c = G.centroid(pts); S.b.x = c[0]; S.b.y = c[1];
+  S.cars.forEach(car => { car.x = c[0]; car.y = c[1]; car.rot = car.rot || 0; });
+  setLand(pts, edges);
+  const a = FUDE.attr, nr = edges.filter(e => e.type === 'road').length;
+  fudeStatus(`区画 ${S.fude.sel.join('・')}（${fmt(Math.abs(G.area(pts)), 2)}㎡）を読み込みました。道路に面した辺 ${nr}本（幅員は向かいの区画までの距離）。` + (a.name ? `出典：${a.name}（精度 ${a.acc || '不明'}・${a.kind || ''}）。` : '') + '寸法は測量図で確かめてください。');
+  if (!keepLayout) runAuto();
+}
+let pickMode = false;
+$('pickFude').onclick = () => {
+  if (!FUDE.list.length) { alert('先に住所かGoogleマップのリンクで「土地を読み込む」を押してください。'); return; }
+  pickMode = !pickMode; $('pickFude').classList.toggle('pri', pickMode); $('pickFude').textContent = pickMode ? '選び終わる' : '区画を選び直す';
+  tip(pickMode ? '区画をクリックすると、土地に足す／外すが切り替わります（隣どうしの区画をまとめて1つの土地にできます）。終わったら「選び終わる」。' : '');
+  showTab('2'); draw2();
+};
+function pickAt(w) {
+  const p = FUDE.list.find(q => !/道|水/.test(q.no) && G.inPoly(w, q.pts)); if (!p) return;
+  const i = S.fude.sel.indexOf(p.no); if (i >= 0) S.fude.sel.splice(i, 1); else S.fude.sel.push(p.no);
+  applyFudeLand();
+}
+$('imgFile').onchange = () => {
+  const f = $('imgFile').files[0]; if (!f) return;
+  if (/pdf$/i.test(f.name)) { alert('PDFは、画面のスクリーンショットかPNGにしてから読み込んでください。'); return; }
+  const rd = new FileReader();
+  rd.onload = () => {
+    const r2 = c2.getBoundingClientRect(), [cx, cy] = S2W(r2.width / 2, r2.height / 2);
+    S.under = { kind: 'image', src: rd.result, scale: 0.05, rot: 0, op: 0.75, x: cx, y: cy };
+    $('imgRot').value = 0; $('imgRotN').value = 0;
+    loadUnderImage(S.under); save();
+    setTimeout(() => alert('画像を読み込みました。次に「縮尺を合わせる」で、寸法の分かる2点をクリックしてください。'), 200);
+  };
+  rd.readAsDataURL(f);
+};
+$('calib').onclick = () => { if (!under.ready) { alert('先に画像を読み込んでください。'); return; } mode = 'calib'; calibPts = []; tip('寸法の分かる2点をクリックしてください'); showTab('2'); };
+const setImgRot = v => { under.rot = v; if (S.under) S.under.rot = v; $('imgRot').value = v; $('imgRotN').value = v; tex3dDirty = true; draw2(); rebuild3(); save(); };
+$('imgRot').oninput = () => setImgRot(+$('imgRot').value);
+$('imgRotN').onchange = () => setImgRot(+$('imgRotN').value);
+$('imgOp').oninput = () => { under.op = +$('imgOp').value; if (S.under) S.under.op = under.op; draw2(); };
+$('editVtx').onchange = () => draw2();
+$('cov').onchange = () => { S.cov = +$('cov').value; renderRes(); save(); };
+$('far').onchange = () => { S.far = +$('far').value; renderRes(); save(); };
+[['hH', 'hH'], ['h2', 'h2'], ['h1', 'h1'], ['lat', 'lat']].forEach(([id, k]) => $(id).onchange = () => { S.view[k] = +$(id).value; rebuild3(); save(); });
+
+// ─────────── 保存・読み込み ───────────
+function download(name, url) { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+const stamp = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
+$('saveJson').onclick = () => download(`${stamp()}_Livin配置検討.json`, URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' })));
+$('loadJson').onclick = () => $('jsonFile').click();
+$('jsonFile').onchange = () => { const f = $('jsonFile').files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { applyState(JSON.parse(rd.result)); } catch (e) { alert('読み込めませんでした。'); } }; rd.readAsText(f); };
+$('png2').onclick = () => { try { download(`${stamp()}_配置図.png`, c2.toDataURL('image/png')); } catch (e) { alert('画像にできませんでした。'); } };
+$('png3').onclick = () => { if (!T.renderer) { alert('先に3Dを開いてください。'); return; } T.renderer.render(T.scene, T.camera); download(`${stamp()}_3D.png`, T.renderer.domElement.toDataURL('image/png')); };
+
+function applyState(s) {
+  const d = defaultState(), d0 = defaultState(); // d0＝足りない項目を埋める初期値（d は s で上書きされるため別に持つ）
+  S = Object.assign(d, s);
+  S.b = Object.assign(d0.b, s.b || {}); S.b.court = Object.assign(d0.b.court, (s.b || {}).court || {});
+  S.view = Object.assign(d0.view, s.view || {});
+  if (!S.land || !S.land.pts) S.land = d0.land;
+  S.carDims = Object.assign(JSON.parse(JSON.stringify(G.CARS)), s.carDims || {});
+  if (!PLANS.find(p => p.id === S.planId)) S.planId = PLANS[0].id;
+  under.ready = false;
+  if (!(S.under && S.under.kind === 'gsi')) clearFude();
+  if (S.under && S.under.kind === 'gsi') {
+    $('mapLayer').value = S.under.layer || 'none';
+    loadGsi(S.under.lat, S.under.lng, S.under.layer).then(() => { draw2(); rebuild3(); });
+    loadFude(S.under.lat, S.under.lng).then(() => { draw2(); if (surOn() && T.ready) setSurroundings(SUR.mode); }).catch(() => { });
+    if (SUR.mode === 'none') { SUR.mode = 'model'; $('surr').value = 'model'; }
+  }
+  if (S.under && S.under.kind === 'image') loadUnderImage(S.under);
+  $('cov').value = S.cov; $('far').value = S.far; $('pref').value = S.pref; $('carMode').value = S.carMode || 'perp'; $('bRot').value = S.b.rot; S.b.mirror = false;
+  ['hH', 'h2', 'h1', 'lat'].forEach(k => $(k).value = S.view[k]); $('season').value = S.view.season; $('hour').value = S.view.hour;
+  fillPlanSel(); renderRooms(); bindCourt(); renderCars(); renderEdges();
+  tex3dDirty = true;
+  resize2(); fit2(); changed(true);
+}
+
+// ─────────── 3D ───────────
+const T = {}; let tex3dDirty = true, rebuildT = null;
+async function init3() {
+  if (T.ready) return; if (T.loading) return T.loading;
+  T.loading = (async () => {
+    try {
+      const THREE = await import('three'); const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+      T.THREE = THREE;
+      const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      r.setPixelRatio(window.devicePixelRatio || 1); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+      r.outputColorSpace = THREE.SRGBColorSpace;
+      $('v3').prepend(r.domElement);
+      const scene = new THREE.Scene(); scene.background = new THREE.Color(0xdfe8ef);
+      const cam = new THREE.PerspectiveCamera(40, 1, 0.3, 4000);
+      const ctl = new OrbitControls(cam, r.domElement); ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI / 2 - 0.02;
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f80, 0.9));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
+      scene.add(sun); scene.add(sun.target);
+      const grp = new THREE.Group(); scene.add(grp);
+      Object.assign(T, { renderer: r, scene, camera: cam, ctl, sun, grp, ready: true });
+      const loop = () => {
+        requestAnimationFrame(loop);
+        if ($('v3').classList.contains('hide')) return;
+        ctl.update(); cam.updateMatrixWorld();
+        for (const t of SUR.tiles) t.update();
+        r.render(scene, cam);
+        const v = new THREE.Vector3(); cam.getWorldDirection(v); const az = Math.atan2(v.x, -v.z);
+        $('compN').parentElement.style.transform = `rotate(${-az}rad)`;
+      };
+      loop();
+      resize3(); camPreset('bird');
+      if (SUR.mode !== 'none') setSurroundings(SUR.mode); // 3Dを初めて開いたときに周りを読み込む
+    } catch (e) { $('v3').insertAdjacentHTML('beforeend', '<div class="hint" style="top:50%;bottom:auto">3Dを読み込めませんでした。ネットにつながっているか確かめてください（配置図は使えます）。</div>'); }
+  })();
+  return T.loading;
+}
+function resize3() { if (!T.ready) return; const r = $('v3').getBoundingClientRect(); if (!r.width) return; T.renderer.setSize(r.width, r.height); T.camera.aspect = r.width / r.height; T.camera.updateProjectionMatrix(); for (const t of SUR.tiles) t.setResolutionFromRenderer(T.camera, T.renderer); }
+
+// ─────────── 周り（PLATEAUの3D都市モデル＝模型／Google Photorealistic 3D Tiles＝リアル） ───────────
+// 座標：この画面は x=東・y=上・z=南。地図の中心（S.under の緯度経度）を原点にする（土地をなぞった座標と同じ原点）。
+// 3d-tiles-renderer の ReorientationPlugin（up:'+y'）は 北=+z・東=-x になるので、外側の箱を180°回して合わせる。
+const surOn = () => SUR.mode === 'model' || SUR.mode === 'flat'; // 周りを出す（立体／平面）
+const SUR = { mode: 'model', flat: null, realRoads: false, tiles: [], root: null, roads: null, ground: null, gys: [], key: '', landSig: '', seq: 0 };
+const GKEY = 'andlivin-gkey', PKEY = 'andlivin-plateau-list-v1';
+try { SUR.key = localStorage.getItem(GKEY) || ''; } catch (e) { }
+const geoOrigin = () => (S.under && S.under.kind === 'gsi') ? { lat: S.under.lat, lng: S.under.lng } : null;
+const surStatus = t => { $('surrSt').textContent = t || ''; };
+function clearSur() {
+  SUR.seq++;
+  for (const t of SUR.tiles) { try { t.dispose(); } catch (e) { } }
+  SUR.tiles = [];
+  if (SUR.root) { T.scene.remove(SUR.root); SUR.root = null; }
+  if (SUR.roads) { T.scene.remove(SUR.roads); SUR.roads.traverse(o => o.geometry && o.geometry.dispose()); SUR.roads = null; }
+  if (SUR.flat) { T.scene.remove(SUR.flat); SUR.flat.traverse(o => o.geometry && o.geometry.dispose()); SUR.flat = null; }
+  SUR.realRoads = false;
+  SUR.ground = null; SUR.gys = []; $('attr').textContent = '';
+  T.scene.fog = null;
+}
+// PLATEAU のデータ一覧（建物の3D Tilesと道路のMVTだけを取り出してブラウザに30日保存）
+async function plateauList() {
+  try { const c = JSON.parse(localStorage.getItem(PKEY) || 'null'); if (c && Date.now() - c.t < 30 * 864e5) return c.d; } catch (e) { }
+  surStatus('PLATEAUのデータ一覧を読み込み中…（初回だけ少し時間がかかります）');
+  const j = await (await fetch('https://api.plateau.reearth.io/datacatalog/plateau-datasets')).json();
+  const d = (j.datasets || j).filter(x => (x.type_en === 'bldg' && x.format === '3D Tiles') || (x.type_en === 'tran' && x.format === 'MVT'))
+    .map(x => ({ k: x.type_en, c: x.city_code || '', w: x.ward_code || '', l: +x.lod || 1, y: +x.year || 0, u: x.type_en === 'tran' ? (x.composite_url || x.url) : x.url, n: (x.city || '') + (x.ward || '') }));
+  try { localStorage.setItem(PKEY, JSON.stringify({ t: Date.now(), d })); } catch (e) { }
+  return d;
+}
+async function plateauFor(lat, lng) {
+  const list = await plateauList();
+  const rg = await (await fetch(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${lat}&lon=${lng}`)).json();
+  const mc = (rg.results && rg.results.muniCd) || '';
+  const same = x => x.c === mc || x.w === mc || x.c === mc.slice(0, 4) + '0';
+  const lr = lat * Math.PI / 180, lo = lng * Math.PI / 180;
+  // 建物：LOD1（全棟に高さがある）を使い、範囲に入る最新年度のもの
+  const cands = list.filter(x => x.k === 'bldg' && x.l === 1 && same(x)).sort((a, b) => b.y - a.y);
+  let bldg = null;
+  for (const x of cands) {
+    try { const t = await (await fetch(x.u)).json(); const g = t.root.boundingVolume.region; if (g && lo >= g[0] && lo <= g[2] && lr >= g[1] && lr <= g[3]) { bldg = x; break; } } catch (e) { }
+  }
+  const tran = list.filter(x => x.k === 'tran' && same(x)).sort((a, b) => b.y - a.y)[0] || null;
+  return { bldg, tran, mc };
+}
+// 読み込んだタイルの三角形のうち、土地の中にあるもの（今ある建物・樹木）を消し、周りの地面の高さを拾う
+function processTileScene(scene, tiles, isGoogle) {
+  const THREE = T.THREE, land = S.land.pts, B = landBox();
+  const R0 = Math.max(B.x1 - B.x0, B.y1 - B.y0) / 2 + 2, cx = B.cx, cy = B.cy;
+  tiles.group.updateMatrix(); scene.updateMatrixWorld(true);
+  const M = new THREE.Matrix4(), v = new THREE.Vector3();
+  const site = (i, pos) => { v.fromBufferAttribute(pos, i).applyMatrix4(M); return [-v.x, v.z, v.y]; }; // 東・北・高さ
+  scene.traverse(o => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    if (!isGoogle) { o.material = SUR.mat; o.castShadow = true; o.receiveShadow = true; }
+    M.multiplyMatrices(tiles.group.matrix, o.matrixWorld);
+    const g = o.geometry, pos = g.attributes.position;
+    // 地面の高さの候補（土地の外 R0〜R0+40m）
+    for (let i = 0; i < pos.count; i += 2) {
+      const p = site(i, pos), d = Math.hypot(p[0] - cx, p[1] - cy);
+      if (d > R0 && d < R0 + 40 && SUR.gys.length < 60000) SUR.gys.push(p[2]);
+    }
+    if (land.length < 3) return;
+    const idx = g.index; let cut = false;
+    const n = idx ? idx.count : pos.count;
+    const getI = k => idx ? idx.getX(k) : k;
+    for (let t = 0; t < n; t += 3) {
+      const a = site(getI(t), pos), b = site(getI(t + 1), pos), c = site(getI(t + 2), pos);
+      const mx = (a[0] + b[0] + c[0]) / 3, my = (a[1] + b[1] + c[1]) / 3;
+      if (mx < B.x0 || mx > B.x1 || my < B.y0 || my > B.y1) continue;
+      if (!G.inPoly([mx, my], land)) continue;
+      cut = true;
+      if (idx) { const i0 = idx.getX(t); idx.setX(t + 1, i0); idx.setX(t + 2, i0); }
+      else { for (const k of [1, 2]) pos.setXYZ(t + k, pos.getX(t), pos.getY(t), pos.getZ(t)); }
+    }
+    if (cut) { if (idx) idx.needsUpdate = true; else pos.needsUpdate = true; }
+  });
+  clearTimeout(SUR.gT);
+  SUR.gT = setTimeout(() => {
+    if (!SUR.root || SUR.gys.length < 30) return;
+    const ys = SUR.gys.slice().sort((a, b) => a - b), gnd = ys[Math.floor(ys.length * 0.03)];
+    SUR.ground = gnd; SUR.root.position.y = -gnd;
+  }, 300);
+}
+async function makeTiles(url, isGoogle, lat, lng, seq) {
+  const { TilesRenderer } = await import('3d-tiles-renderer');
+  const P = await import('3d-tiles-renderer/plugins');
+  const { DRACOLoader } = await import('three/addons/loaders/DRACOLoader.js');
+  if (seq !== SUR.seq) return null;
+  const t = isGoogle ? new TilesRenderer() : new TilesRenderer(url);
+  if (isGoogle) t.registerPlugin(new P.GoogleCloudAuthPlugin({ apiToken: SUR.key, autoRefreshToken: true }));
+  t.registerPlugin(new P.ReorientationPlugin({ lat: lat * Math.PI / 180, lon: lng * Math.PI / 180, height: 0, up: '+y', recenter: true }));
+  const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+  t.registerPlugin(new P.GLTFExtensionsPlugin({ dracoLoader: draco, rtc: true }));
+  t.setCamera(T.camera); t.setResolutionFromRenderer(T.camera, T.renderer);
+  t.addEventListener('load-model', e => processTileScene(e.scene, t, isGoogle));
+  t.addEventListener('load-error', () => { SUR.err = (SUR.err || 0) + 1; if (isGoogle && SUR.err === 1) surStatus('Googleの3Dデータを読めませんでした。APIキー、Map Tiles API の有効化、請求先の設定を確かめてください。'); });
+  return t;
+}
+async function loadRoads(tranUrl, lat, lng, seq) {
+  const THREE = T.THREE;
+  const { VectorTile } = await import('@mapbox/vector-tile'); const Pbf = (await import('pbf')).default;
+  const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
+  const tj = await (await fetch(tranUrl)).json(); const tpl = tj.tiles[0];
+  const z = 16, k = 2 ** (18 - z), mpp = 156543.03392 * Math.cos(lat * Math.PI / 180) / 2 ** 18;
+  const cx = tileX(lng, 18), cy = tileY(lat, 18), tx = Math.floor(tileX(lng, z) / 256), ty = Math.floor(tileY(lat, z) / 256);
+  const geos = [];
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+    try {
+      const buf = await (await fetch(tpl.replace('{z}', z).replace('{x}', tx + dx).replace('{y}', ty + dy))).arrayBuffer();
+      const vt = new VectorTile(new Pbf(new Uint8Array(buf)));
+      for (const name in vt.layers) {
+        const L = vt.layers[name];
+        for (let i = 0; i < L.length; i++) {
+          const f = L.feature(i); if (f.type !== 3) continue;
+          const ext = f.extent || 4096; let shape = null;
+          for (const ring of f.loadGeometry()) {
+            const pts = ring.map(p => new THREE.Vector2(((tx + dx) * 256 + p.x / ext * 256) * k - cx, -(((ty + dy) * 256 + p.y / ext * 256) * k - cy)).multiplyScalar(mpp));
+            let a = 0; for (let j = 0; j < pts.length; j++) { const p = pts[j], q = pts[(j + 1) % pts.length]; a += p.x * q.y - q.x * p.y; }
+            if (a < 0 || !shape) { if (shape) geos.push(new THREE.ShapeGeometry(shape)); shape = new THREE.Shape(pts); }
+            else shape.holes.push(new THREE.Path(pts));
+          }
+          if (shape) geos.push(new THREE.ShapeGeometry(shape));
+        }
+      }
+    } catch (e) { }
+  }
+  if (seq !== SUR.seq || !geos.length) return;
+  const m = new THREE.Mesh(mergeGeometries(geos.map(g => g.toNonIndexed ? g.toNonIndexed() : g)), new THREE.MeshStandardMaterial({ color: 0xb3b2ad, roughness: 1 }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.008; m.receiveShadow = true;
+  SUR.roads = new THREE.Group(); SUR.roads.add(m); T.scene.add(SUR.roads);
+}
+// PLATEAUがないときの建物（地理院の形を押し出す）・道路（地理院の中心線に幅をつける）・区画の線
+async function buildFlatSurroundings(withBldg, flat) {
+  const THREE = T.THREE; const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
+  if (SUR.flat) { T.scene.remove(SUR.flat); SUR.flat.traverse(o => o.geometry && o.geometry.dispose()); }
+  const grp = SUR.flat = new THREE.Group(); T.scene.add(grp);
+  const land = S.land.pts;
+  if (withBldg && FUDE.bldg.length) {
+    const geos = [];
+    for (const p of FUDE.bldg) {
+      if (land.length >= 3 && G.inPoly(G.centroid(p), land)) continue; // 土地の中の今の建物は消す
+      const a = Math.abs(G.area(p)), h = flat ? 0.05 : a < 25 ? 2.6 : a > 400 ? 9 : 6.3; // 平面は5cmの板
+      const g = new THREE.ExtrudeGeometry(new THREE.Shape(p.map(q => new THREE.Vector2(q[0], q[1]))), { depth: h, bevelEnabled: false });
+      g.rotateX(-Math.PI / 2); geos.push(g.toNonIndexed());
+    }
+    if (geos.length) { const m = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ color: flat ? 0xc9c7c0 : 0xd9d8d4, roughness: 1 })); m.castShadow = !flat; m.receiveShadow = true; grp.add(m); geos.forEach(g => g.dispose()); }
+  }
+  if (!SUR.realRoads && FUDE.roads.length) {
+    const geos = [];
+    for (const r of FUDE.roads) {
+      const w = r.w;
+      for (let i = 0; i + 1 < r.pts.length; i++) {
+        const a = r.pts[i], b = r.pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.01) continue;
+        const g = new THREE.PlaneGeometry(L, w); g.rotateZ(Math.atan2(b[1] - a[1], b[0] - a[0])); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0); geos.push(g);
+        const c = new THREE.CircleGeometry(w / 2, 12); c.translate(b[0], b[1], 0); geos.push(c.toNonIndexed());
+      }
+    }
+    if (geos.length) { const m = new THREE.Mesh(mergeGeometries(geos.map(g => g.index ? g.toNonIndexed() : g)), new THREE.MeshStandardMaterial({ color: 0xb3b2ad, roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.006; m.receiveShadow = true; grp.add(m); }
+  }
+  // 区画の線（地面にうすく）
+  if (FUDE.list.length) {
+    const v = [];
+    for (const p of FUDE.list) for (let i = 0; i < p.pts.length; i++) { const a = p.pts[i], b = p.pts[(i + 1) % p.pts.length]; v.push(a[0], 0.015, -a[1], b[0], 0.015, -b[1]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    grp.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xa7a59c })));
+  }
+}
+async function setSurroundings(mode) {
+  SUR.mode = mode; SUR.err = 0; $('gkeyBox').classList.toggle('hide', !(mode === 'google' && !SUR.key));
+  if (!T.ready) return;
+  clearSur(); rebuild3(true);
+  if (mode === 'none') { surStatus(''); return; }
+  const g = geoOrigin();
+  if (!g) { surStatus('周りを出すには、先に「1. 土地」の「住所・Googleマップから」で地図を出し、土地をその上に合わせてください。'); return; }
+  if (mode === 'google' && !SUR.key) { surStatus('Google の APIキーを入れてください。'); return; }
+  const seq = SUR.seq, THREE = T.THREE;
+  SUR.root = new THREE.Group(); SUR.root.rotation.y = Math.PI; T.scene.add(SUR.root);
+  SUR.landSig = JSON.stringify(S.land.pts);
+  // 仮の地面の高さ（楕円体高）＝地理院の標高＋38m（日本のジオイド高はおおむね30〜45m）。読み込んだあと周りの足元で補正する
+  try {
+    const ej = await (await fetch(`https://cyberjapandata2.gsi.go.jp/general/dem/scripts/getelevation.php?lon=${g.lng}&lat=${g.lat}&outtype=JSON`)).json();
+    if (seq !== SUR.seq) return;
+    if (SUR.ground == null && isFinite(+ej.elevation)) SUR.root.position.y = -(+ej.elevation + 38);
+  } catch (e) { SUR.root.position.y = -40; }
+  try {
+    if (mode === 'model' || mode === 'flat') {
+      const flat = mode === 'flat';
+      SUR.mat = new THREE.MeshStandardMaterial({ color: 0xdedcd7, roughness: 1 });
+      T.scene.fog = new THREE.Fog(0xdfe8ef, 250, 900);
+      surStatus('周りの建物を探しています…');
+      let pl = { bldg: null, tran: null };
+      try { pl = await plateauFor(g.lat, g.lng); } catch (e) { }
+      if (seq !== SUR.seq) return;
+      await loadFude(g.lat, g.lng); if (seq !== SUR.seq) return;
+      if (flat) {
+        SUR.root.position.y = 0;
+        surStatus(FUDE.bldg.length ? `周りの建物：平面（建物の形だけ・${FUDE.bldg.length}棟。国土地理院）` : '周りの建物のデータが見つかりませんでした。');
+        $('attr').textContent = '建物：国土地理院ベクトルタイル' + (pl.tran ? '／道路：国土交通省 PLATEAU' : '') + ' ／ 区画：法務省 登記所備付地図';
+      } else if (pl.bldg) {
+        const t = await makeTiles(pl.bldg.u, false, g.lat, g.lng, seq); if (!t) return;
+        SUR.tiles.push(t); SUR.root.add(t.group);
+        surStatus(`周りの建物：PLATEAU ${pl.bldg.n}（${pl.bldg.y}年度・実際の高さ）`);
+        $('attr').textContent = '3D都市モデル：国土交通省 PLATEAU ／ 区画：法務省 登記所備付地図';
+      } else {
+        SUR.root.position.y = 0;
+        surStatus(FUDE.bldg.length ? `周りの建物：国土地理院の建物の形（${FUDE.bldg.length}棟）。この市はPLATEAUがないため、高さは仮（2階建て相当）です。` : '周りの建物のデータが見つかりませんでした。');
+        $('attr').textContent = '建物・道路：国土地理院ベクトルタイル（高さは仮） ／ 区画：法務省 登記所備付地図';
+      }
+      const useGsi = flat || !pl.bldg;
+      buildFlatSurroundings(useGsi, flat);
+      if (pl.tran) loadRoads(pl.tran.u, g.lat, g.lng, seq).then(() => { if (seq === SUR.seq && SUR.roads) { SUR.realRoads = true; buildFlatSurroundings(useGsi, flat); rebuild3(true); } }).catch(() => { });
+    } else {
+      surStatus('Googleの3Dデータを読み込み中…');
+      const t = await makeTiles(null, true, g.lat, g.lng, seq); if (!t) return;
+      SUR.tiles.push(t); SUR.root.add(t.group);
+      const upd = () => { if (seq !== SUR.seq) return; try { const a = t.getAttributions ? t.getAttributions() : []; $('attr').textContent = 'Google ' + a.map(x => x.value).filter(Boolean).join(' / '); } catch (e) { } setTimeout(upd, 3000); };
+      upd();
+      setTimeout(() => { if (seq === SUR.seq && !SUR.err) surStatus('リアルパース：Google Photorealistic 3D Tiles'); }, 4000);
+    }
+    setSun();
+  } catch (e) { surStatus('周りのデータを読み込めませんでした（ネットにつながっているか確かめてください）。'); }
+}
+$('surr').onchange = () => setSurroundings($('surr').value);
+$('gkeyUse').onclick = () => { const k = $('gkey').value.trim(); if (!k) return; SUR.key = k; $('gkey').value = ''; try { localStorage.setItem(GKEY, k); } catch (e) { } setSurroundings('google'); };
+// ─────────── 費用なしで「リアル」に見る：会社のGeminiで写真風／ストリートビュー／Google Earth ───────────
+// Google の Map Tiles API（有料）は使わない。Maps URLs（ストリートビュー）と Google Earth のURLはキー不要・無料。
+function siteLatLng(x, y) { const g = geoOrigin(); if (!g) return null; return [g.lat + y / 111320, g.lng + x / (111320 * Math.cos(g.lat * Math.PI / 180))]; }
+function roadView() {
+  if (S.land.pts.length < 3) return null;
+  const E = G.edgeInfo(S.land.pts); const ri = S.land.edges.map((e, i) => i).filter(i => S.land.edges[i].type === 'road').sort((a, b) => E[b].L - E[a].L)[0];
+  if (ri == null) return null;
+  const e = E[ri], w = +S.land.edges[ri].roadWidth || 4;
+  const pos = [(e.a[0] + e.b[0]) / 2 - e.n[0] * w / 2, (e.a[1] + e.b[1]) / 2 - e.n[1] * w / 2]; // 道路の中央
+  const heading = ((Math.atan2(S.b.x - pos[0], S.b.y - pos[1]) * 180 / Math.PI) + 360) % 360; // 北から時計回り
+  return { pos, heading };
+}
+const needGeo = () => { if (!geoOrigin() || S.land.pts.length < 3) { alert('先に「1. 土地」の「住所・Googleマップから」で地図を出し、土地をその上に合わせてください。'); return true; } return false; };
+$('svBtn').onclick = () => {
+  if (needGeo()) return; const rv = roadView(); if (!rv) { alert('道路の辺を決めてください。'); return; }
+  const p = siteLatLng(...rv.pos);
+  window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p[0].toFixed(7)},${p[1].toFixed(7)}&heading=${Math.round(rv.heading)}&pitch=5&fov=80`, '_blank', 'noopener');
+};
+$('geBtn').onclick = () => {
+  if (needGeo()) return; const c = G.centroid(S.land.pts), p = siteLatLng(c[0], c[1]), rv = roadView();
+  window.open(`https://earth.google.com/web/@${p[0].toFixed(7)},${p[1].toFixed(7)},20a,120d,35y,${rv ? Math.round(rv.heading) : 0}h,55t,0r`, '_blank', 'noopener');
+};
+function aiPromptText() {
+  const pl = plan(), two = pl.kind === '2階', P = EV.P;
+  const seasonJ = { winter: '冬', equinox: '春', summer: '夏' }[S.view.season] || '冬', h = S.view.hour;
+  const tod = h < 9 ? '朝' : h < 11.5 ? '午前' : h < 13.5 ? '昼' : h < 16 ? '昼過ぎ' : '夕方';
+  const cars = S.cars.map(c => ({ kei: '軽自動車', normal: '普通乗用車', large: 'ミニバン' })[c.type]);
+  const parts = [];
+  parts.push('この3Dモデルの画像を、実写の建築写真のように仕上げた画像を作ってください。');
+  parts.push('カメラの位置・画角・構図、建物の形・大きさ・位置、周りの建物の配置と高さは一切変えないでください（建物や車を足したり消したりしない）。');
+  parts.push(`中央の白い${two ? '2階建て' : '平屋'}は、白〜明るいグレージュの塗り壁で窓の少ない四角いデザイン住宅（黒い細い笠木、杉板の軒天、黒いサッシ）。` + (P.rooms.length ? '低い部分も同じ外壁の一体の建物。' : ''));
+  if (P.court) parts.push(P.court.wb ? '建物から延びる2枚の低い白い壁は、中庭を囲う塗り壁（中はタイルとウッドデッキ、オリーブの木）。' : '手前の低い白い壁は、テラスを囲う塗り壁の目隠し壁。');
+  if (cars.length) parts.push(`駐車中の車${cars.length}台（${cars.join('・')}）は、白・シルバー・黒などの一般的な国産車に。`);
+  if (SUR.mode === 'flat') parts.push('周りの建物は描かず、空き地や遠景の街並みとして自然に。地面のうすい線は土地の区画。');
+  if (SUR.mode === 'model') parts.push('周りの灰色の箱は既存の住宅・アパート・倉庫で、日本の住宅地らしい外観に。地面のうすい線は土地の区画。');
+  parts.push('地面：道路はアスファルト、敷地は土間コンクリートと砂利、壁際に玉砂利、シマトネリコやオリーブを数本。芝生や花壇は入れない。');
+  parts.push(`日本の地方都市の住宅地、晴れた${seasonJ}の${tod}、自然光。文字やロゴは入れない。`);
+  return parts.join('');
+}
+async function aiShot(W = 1600, H = 900) {
+  const R = T.renderer, hidden = [];
+  T.grp.traverse(o => { if (o.isLine && o.visible) { o.visible = false; hidden.push(o); } });
+  R.setSize(W, H, false); T.camera.aspect = W / H; T.camera.updateProjectionMatrix();
+  for (const t of SUR.tiles) t.setResolution(T.camera, W, H);
+  for (let i = 0; i < 12; i++) { T.camera.updateMatrixWorld(); for (const t of SUR.tiles) t.update(); R.render(T.scene, T.camera); await new Promise(r => setTimeout(r, 80)); }
+  const blob = await new Promise(r => R.domElement.toBlob(r, 'image/png'));
+  hidden.forEach(o => o.visible = true); resize3();
+  return blob;
+}
+async function copyImg(blob) { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); return true; } catch (e) { return false; } }
+function dlImg(blob) { download(`${stamp()}_AI仕上げ用.png`, URL.createObjectURL(blob)); }
+$('aiBtn').onclick = async () => {
+  if (!T.ready) return;
+  $('aiBtn').textContent = '画像を作成中…';
+  const blob = await aiShot(); SUR.aiBlob = blob;
+  const ok = await copyImg(blob); if (!ok) dlImg(blob);
+  $('aiImgSt').textContent = ok ? 'クリップボードにコピー済み' : 'クリップボードに入れられなかったので、画像ファイルを保存しました';
+  $('aiPrompt').value = aiPromptText(); $('aiBox').classList.remove('hide');
+  $('aiBtn').textContent = 'AIで写真風に（Gemini）';
+};
+$('aiClose').onclick = () => $('aiBox').classList.add('hide');
+$('aiCopy').onclick = async () => { try { await navigator.clipboard.writeText($('aiPrompt').value); $('aiCopy').textContent = 'コピーしました'; } catch (e) { $('aiPrompt').select(); document.execCommand('copy'); $('aiCopy').textContent = 'コピーしました'; } setTimeout(() => $('aiCopy').textContent = '指示文をコピー', 1500); };
+$('aiImgCopy').onclick = async () => { if (SUR.aiBlob) $('aiImgSt').textContent = (await copyImg(SUR.aiBlob)) ? 'クリップボードにコピー済み' : 'コピーできませんでした（「画像を保存」を使ってください）'; };
+$('aiImgDl').onclick = () => { if (SUR.aiBlob) dlImg(SUR.aiBlob); };
+
+// 土地が変わったら周りを読み直す（土地の中の既存建物を消し直すため）
+let surLandT = null;
+function surLandChanged() {
+  if (SUR.mode === 'none' || !T.ready) return;
+  const sig = JSON.stringify(S.land.pts); if (sig === SUR.landSig) return;
+  clearTimeout(surLandT); surLandT = setTimeout(() => setSurroundings(SUR.mode), 800);
+}
+function landBox() { const p = S.land.pts.length ? S.land.pts : [[-10, -10], [10, 10]]; const xs = p.map(q => q[0]), ys = p.map(q => q[1]); return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2, R: Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) }; }
+function camPreset(k) {
+  if (!T.ready) return; const B = landBox(), R = Math.max(22, B.R * 1.6), tgt = new T.THREE.Vector3(B.cx, 1.0, -B.cy);
+  const P = { bird: [B.cx + R * 0.75, R * 0.85, -B.cy + R * 1.05], top: [B.cx, R * 1.8, -B.cy + 0.01], S: [B.cx, 6, -B.cy + R * 1.2], N: [B.cx, 6, -B.cy - R * 1.2], E: [B.cx + R * 1.2, 6, -B.cy], W: [B.cx - R * 1.2, 6, -B.cy] };
+  let pos = P[k];
+  if (k === 'road') {
+    const E = G.edgeInfo(S.land.pts); const ri = S.land.edges.map((e, i) => i).filter(i => S.land.edges[i].type === 'road').sort((a, b) => E[b].L - E[a].L)[0];
+    if (ri != null) { const e = E[ri], w = +S.land.edges[ri].roadWidth || 4, m = [(e.a[0] + e.b[0]) / 2 - e.n[0] * (w + 6), (e.a[1] + e.b[1]) / 2 - e.n[1] * (w + 6)]; pos = [m[0], 1.6, -m[1]]; tgt.set(S.b.x, 2.5, -S.b.y); }
+    else pos = P.S;
+  }
+  T.camera.position.set(...pos); T.ctl.target.copy(tgt); T.ctl.update();
+}
+document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => camPreset(b.dataset.cam));
+$('season').onchange = () => { S.view.season = $('season').value; setSun(); save(); };
+$('hour').oninput = () => { S.view.hour = +$('hour').value; setSun(); };
+function setSun() {
+  if (!T.ready) return; const h = S.view.hour; $('hourL').textContent = `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+  const s = G.sunPos(S.view.lat, S.view.season, h), B = landBox();
+  const alt = s.alt * Math.PI / 180, az = s.az * Math.PI / 180, D = 80;
+  // 方位：北から時計回り。three: x=東、z=南
+  const dir = [Math.sin(az) * Math.cos(alt), Math.sin(alt), -Math.cos(az) * Math.cos(alt)];
+  T.sun.position.set(B.cx + dir[0] * D, Math.max(0.5, dir[1] * D), -B.cy + dir[2] * D); T.sun.target.position.set(B.cx, 0, -B.cy);
+  T.sun.intensity = s.alt > 0 ? 2.2 : 0.05;
+  const sc = T.sun.shadow.camera, ext = surOn() ? Math.max(70, B.R * 2.5) : Math.max(25, B.R * 1.2); sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 1; sc.far = 400; sc.updateProjectionMatrix();
+}
+function rebuild3(force) {
+  if (!T.ready || $('v3').classList.contains('hide')) return;
+  clearTimeout(rebuildT); rebuildT = setTimeout(build3, force ? 0 : 60);
+}
+const texCache = {};
+function tex(src, cb) {
+  const THREE = T.THREE; if (texCache[src]) return texCache[src];
+  const t = new THREE.TextureLoader().load(src, cb); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; texCache[src] = t; return t;
+}
+// 車の模型（横から見た形を押し出す）。前＝ローカル +z（配置図の -y ＝道路側）
+const CAR_COLORS = [0xf2f2ef, 0x9ea3a8, 0x2b2e33, 0x3d4d63];
+const CAR_SHAPE = {
+  // [車体（ベルトラインまで）, 窓まわり, 屋根]。u＝後ろ0→前1、v＝高さの割合
+  normal: [[[0, .17], [1, .17], [1, .44], [.97, .53], [.74, .6], [.02, .62], [0, .54]], [[.06, .6], [.73, .6], [.56, .96], [.15, .96], [.06, .72]], [[.14, .94], [.57, .94], [.56, 1], [.15, 1]]],
+  large: [[[0, .15], [1, .15], [1, .42], [.96, .5], [.86, .55], [0, .56]], [[.02, .55], [.85, .55], [.69, .96], [.03, .96]], [[.02, .94], [.7, .94], [.69, 1], [.03, 1]]],
+  kei: [[[0, .14], [1, .14], [1, .4], [.96, .47], [.9, .5], [0, .5]], [[.02, .5], [.89, .5], [.79, .96], [.02, .96]], [[.02, .94], [.8, .94], [.79, 1], [.02, 1]]],
+};
+function carModel(THREE, type, d, color) {
+  const g = new THREE.Group(), L = d.bl, W = d.bw, H = d.bh, sh = CAR_SHAPE[type] || CAR_SHAPE.normal;
+  const part = (pts, w, mat) => {
+    const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([u, v]) => new THREE.Vector2(u * L - L / 2, v * H))), { depth: w, bevelEnabled: false });
+    geo.translate(0, 0, -w / 2); geo.rotateY(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; g.add(m);
+  };
+  const paint = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.35 });
+  part(sh[0], W, paint);
+  part(sh[1], W * 0.9, new THREE.MeshStandardMaterial({ color: 0x1e2830, roughness: 0.12, metalness: 0.4 }));
+  part(sh[2], W * 0.92, paint);
+  const r = type === 'kei' ? 0.27 : 0.33, tire = new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.8 });
+  for (const u of [0.17, 0.8]) for (const s of [-1, 1]) {
+    const wg = new THREE.CylinderGeometry(r, r, 0.22, 18); wg.rotateZ(Math.PI / 2);
+    const m = new THREE.Mesh(wg, tire); m.position.set(s * (W / 2 - 0.1), r, u * L - L / 2); m.castShadow = true; g.add(m);
+  }
+  // ライト（前は白、後ろは赤）
+  const lamp = (z, c, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(W * 0.8, 0.08, 0.03), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25 })); m.position.set(0, y, z); g.add(m); };
+  lamp(L / 2 + 0.005, 0xf5f2e6, H * (sh[0][2][1] - 0.06)); lamp(-L / 2 - 0.005, 0xb3261e, H * (sh[0][sh[0].length - 1][1] - 0.06));
+  return g;
+}
+function build3() {
+  const THREE = T.THREE, grp = T.grp;
+  while (grp.children.length) { const o = grp.children.pop(); o.geometry && o.geometry.dispose(); }
+  const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.9 }, o));
+  const add = (geo, mat, x, y, z, ry, sh = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (ry) m.rotation.y = ry; m.castShadow = sh; m.receiveShadow = true; grp.add(m); return m; };
+  const B = landBox();
+  // 地面：敷地だけ＝地図・画像を貼る／模型＝無地（道路はPLATEAU）／Google＝Googleの地面を使う
+  const sm = SUR.mode, photo = false; // 航空写真は3Dに貼らない（粗いため。2026-11-28）
+  if (sm !== 'google') {
+    const gsz = surOn() ? 900 : Math.max(160, B.R * 6);
+    const ground = add(new THREE.PlaneGeometry(gsz, gsz), M(surOn() ? 0xeeece6 : 0xc9c9b8), B.cx, -0.02, -B.cy, 0, false); ground.rotation.x = -Math.PI / 2;
+  }
+  if (photo) {
+    if (tex3dDirty || !T.underTex) { T.underTex && T.underTex.dispose(); T.underTex = new THREE.CanvasTexture(under.canvas); T.underTex.colorSpace = THREE.SRGBColorSpace; tex3dDirty = false; }
+    const w = under.w * under.mpp, h = under.h * under.mpp;
+    const c = underToWorld(under.w / 2, under.h / 2);
+    const m = add(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: T.underTex, roughness: 1, transparent: under.op < 1, opacity: under.op }), c[0], -0.01, -c[1], 0, false);
+    m.rotation.order = 'YXZ'; m.rotation.y = under.rot * Math.PI / 180; m.rotation.x = -Math.PI / 2;
+  }
+  const land = S.land.pts;
+  if (land.length >= 3) {
+    const sh = new THREE.Shape(land.map(p => new THREE.Vector2(p[0], p[1])));
+    const lm = add(new THREE.ShapeGeometry(sh), M(surOn() ? 0xe2dccb : 0xd8cfb8, { transparent: photo, opacity: photo ? 0.35 : 1 }), 0, 0.005, 0, 0, false); lm.rotation.x = -Math.PI / 2;
+    // 境界線
+    const lp = land.concat([land[0]]).map(p => new THREE.Vector3(p[0], 0.03, -p[1]));
+    grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lp), new THREE.LineBasicMaterial({ color: 0xc0392b })));
+    // 道路
+    G.edgeInfo(land).forEach((e, i) => {
+      const ed = S.land.edges[i]; if (!ed || ed.type !== 'road' || SUR.realRoads) return; // PLATEAUの道路があるときはそちらを使う
+      const w = +ed.roadWidth || 4, n = e.n;
+      const q = [e.a, e.b, [e.b[0] - n[0] * w, e.b[1] - n[1] * w], [e.a[0] - n[0] * w, e.a[1] - n[1] * w]];
+      const rm = add(new THREE.ShapeGeometry(new THREE.Shape(q.map(p => new THREE.Vector2(p[0], p[1])))), M(0xa9a8a3), 0, 0.01, 0, 0, false); rm.rotation.x = -Math.PI / 2;
+    });
+    // 後退線
+    G.edgeInfo(land).forEach((e, i) => {
+      const sb = +(S.land.edges[i] || {}).setback || 0; if (!sb) return;
+      const a = [e.a[0] + e.n[0] * sb, e.a[1] + e.n[1] * sb], b = [e.b[0] + e.n[0] * sb, e.b[1] + e.n[1] * sb];
+      const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a[0], 0.03, -a[1]), new THREE.Vector3(b[0], 0.03, -b[1])]), new THREE.LineDashedMaterial({ color: 0xc0392b, dashSize: 0.4, gapSize: 0.25 }));
+      l.computeLineDistances(); grp.add(l);
+    });
+  }
+  // 建物
+  const pl = plan(); if (!pl || !EV) return;
+  const b = S.b, ry = (b.rot || 0) * Math.PI / 180;
+  const two = pl.kind === '2階';
+  const hBase = two ? S.view.h2 : S.view.hH, h1 = two ? S.view.h1 : S.view.hH;
+  const wallMat = M(0xf2f0ea, { roughness: 0.95 }), roomMat = M(0xece6d8), capMat = M(0x2b2b2b, { roughness: 0.6 }), cwMat = M(0xeae6dc);
+  const box = (r, h, mat, y0 = 0) => {
+    const c = G.toWorld(b, [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2]);
+    const g = new THREE.BoxGeometry(r[2] - r[0], h, r[3] - r[1]);
+    return add(g, mat, c[0], y0 + h / 2, -c[1], ry);
+  };
+  // 外観だけ（間取りは出さない）
+  for (const part of EV.P.parts) {
+    const r = part.r;
+    if (part.kind === 'base') { box(r, hBase, wallMat); box([r[0] - 0.05, r[1] - 0.05, r[2] + 0.05, r[3] + 0.05], 0.12, capMat, hBase); }
+    else if (part.kind === 'room') {
+      const h = part.two ? S.view.h2 : h1;
+      box(r, h, roomMat); box([r[0] - 0.05, r[1] - 0.05, r[2] + 0.05, r[3] + 0.05], 0.12, capMat, h);
+    } else if (part.kind === 'courtFloor') {
+      const c = G.toWorld(b, [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2]);
+      const m = add(new THREE.PlaneGeometry(r[2] - r[0], r[3] - r[1]), M(0xbfc4c6), c[0], 0.04, -c[1], 0, false); m.rotation.order = 'YXZ'; m.rotation.y = ry; m.rotation.x = -Math.PI / 2;
+    } else {
+      const ch = +S.b.court.h || h1;
+      box(r, ch, cwMat); box(r, 0.12, capMat, ch);
+    }
+  }
+  // 車
+  EV.carPolys.forEach((cp, i) => {
+    const car = S.cars[i], d = S.carDims[car.type], rr = (car.rot || 0) * Math.PI / 180;
+    const cg = carModel(THREE, car.type, d, CAR_COLORS[i % CAR_COLORS.length]);
+    cg.position.set(car.x, 0, -car.y); cg.rotation.y = rr; grp.add(cg);
+    // 駐車枠
+    const fr = cp.concat([cp[0]]).map(p => new THREE.Vector3(p[0], 0.04, -p[1]));
+    grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(fr), new THREE.LineBasicMaterial({ color: 0xffffff })));
+  });
+  setSun();
+}
+
+// ─────────── この土地に置けるプランの一覧 ───────────
+function drawMini(cv, item) {
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, land = S.land.pts;
+  const E = G.edgeInfo(land), road = [];
+  E.forEach((e, i) => { const ed = S.land.edges[i]; if (ed && ed.type === 'road') { const w = +ed.roadWidth || 4; road.push([e.a, e.b, [e.b[0] - e.n[0] * w, e.b[1] - e.n[1] * w], [e.a[0] - e.n[0] * w, e.a[1] - e.n[1] * w]]); } });
+  const all = land.concat(...road), xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+  const pad = 10, sc = Math.min((W - pad * 2) / (Math.max(...xs) - Math.min(...xs)), (H - pad * 2) / (Math.max(...ys) - Math.min(...ys)));
+  const ox = W / 2 - (Math.max(...xs) + Math.min(...xs)) / 2 * sc, oy = H / 2 + (Math.max(...ys) + Math.min(...ys)) / 2 * sc;
+  const P = p => [p[0] * sc + ox, -p[1] * sc + oy];
+  const poly = (pts, fill, stroke, lw) => { ctx.beginPath(); pts.forEach((p, i) => { const q = P(p); i ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); } };
+  ctx.clearRect(0, 0, W, H);
+  road.forEach(r => poly(r, '#c9c9c4'));
+  poly(land, '#f7f3e8', '#c0392b', 1.5);
+  if (!item.ok) { ctx.fillStyle = '#c0392b'; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('この大きさは入りません', W / 2, H / 2); return; }
+  const r = [-item.W / 2, -item.D / 2, item.W / 2, item.D / 2];
+  poly(G.rectWorld(item.b, r), '#ffffff', '#333', 2);
+  item.cars.forEach(c => poly(G.carRect(c, S.carDims), 'rgba(147,196,125,.85)', '#4a6a3a', 1));
+  // 方位
+  ctx.fillStyle = '#c0392b'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('N↑', W - 16, 16);
+}
+$('fitList').onclick = () => {
+  if (S.land.pts.length < 3) { alert('先に土地を入れてください。'); return; }
+  $('fitModal').classList.add('on'); $('fitGrid').innerHTML = '<div class="note">計算中…（9サイズを順に置いています）</div>';
+  const n = S.cars.length, carTxt = n ? `${S.cars.map(c => S.carDims[c.type].label).join('・')} ${n}台` : '駐車なし';
+  $('fitNote').textContent = `敷地 ${fmt(Math.abs(G.area(S.land.pts)), 2)}㎡（${fmt(Math.abs(G.area(S.land.pts)) / 3.30579, 1)}坪）／ ${carTxt} ／ 建物を${$('pref').selectedOptions[0].text}`;
+  setTimeout(() => {
+    const items = G.fitAllPlans(st(), PLANS);
+    window._fits = items;
+    $('fitGrid').innerHTML = '';
+    items.forEach((it, k) => {
+      const d = document.createElement('div'); d.className = 'fcard' + (it.ok ? '' : ' ng');
+      const cv = document.createElement('canvas'); cv.width = 500; cv.height = 360; d.appendChild(cv);
+      const badge = !it.ok ? '<span class="badge ng">入らない</span>' : it.carsPlaced < it.carsWanted ? `<span class="badge warn">駐車${it.carsPlaced}台まで</span>` : '<span class="badge ok">入る</span>';
+      const coverNg = it.cover > S.cov;
+      d.insertAdjacentHTML('beforeend', `<div class="t">${it.plan.kind === '2階' ? '2階建て' : '平屋'} ${it.plan.size}（${it.plan.tsubo}坪）${badge}</div>
+        <div class="k">建物 ${fmt(it.W, 2)}×${fmt(it.D, 2)}m ／ 延床 ${fmt(it.fl, 1)}㎡<br>` +
+        (it.ok ? `駐車 ${it.carsPlaced}台 ／ 庭・通路 ${fmt(it.openA, 0)}㎡（${fmt(it.openA / 3.30579, 1)}坪）<br>` : '') +
+        `建蔽率の目安 <span style="color:${coverNg ? 'var(--ng)' : 'inherit'}">${fmt(it.cover, 1)}%</span>（上限${S.cov}%）<br>本体 ${yen(it.price * 1.1)}（税込）</div>`);
+      $('fitGrid').appendChild(d); drawMini(cv, it);
+      if (it.ok) d.onclick = () => {
+        const p = PLANS.find(x => x.kind === it.plan.kind && x.size === it.plan.size);
+        S.planId = p.id; S.b.rooms = []; S.b.court.on = false;
+        Object.assign(S.b, { x: it.b.x, y: it.b.y, rot: it.b.rot }); $('bRot').value = Math.round(S.b.rot * 10) / 10;
+        S.cars = it.cars.map(c => Object.assign({}, c));
+        fillPlanSel(); renderRooms(); bindCourt(); renderCars(); changed(true);
+        $('fitModal').classList.remove('on');
+      };
+    });
+  }, 30);
+};
+$('fitClose').onclick = () => $('fitModal').classList.remove('on');
+$('fitModal').onclick = e => { if (e.target === $('fitModal')) $('fitModal').classList.remove('on'); };
+
+// ─────────── お客様向け表示 ───────────
+function summaryFigures() {
+  const p = plan(), sm = G.summary(st(), EV), ts = a => fmt(a / 3.30579, 1);
+  const carA = EV.carPolys.reduce((s, c) => s + Math.abs(G.area(c)), 0);
+  const courtA = sm.courtA || 0, openA = sm.landA - sm.bA - carA - courtA;
+  const rows = [
+    ['土地', `${fmt(sm.landA, 1)}㎡（${ts(sm.landA)}坪）`],
+    ['建物', `${p.kind === '2階' ? '2階建て' : '平屋'} ${p.size}（延床 ${ts(sm.fl)}坪）`],
+  ];
+  if (EV.P.rooms.length) rows.push(['追加の部屋', EV.P.rooms.map(r => r.def.label + (r.two ? '（2階）' : '')).join('・')]);
+  if (EV.P.court) rows.push([EV.P.court.wb ? '中庭' : 'テラス', `${fmt(courtA, 1)}㎡（${fmt(courtA / 1.6562, 1)}帖）`]);
+  rows.push(['駐車場', S.cars.length ? `${S.cars.length}台（${[...new Set(S.cars.map(c => S.carDims[c.type].label))].join('・')}）` : 'なし']);
+  rows.push(['庭・通路', `${fmt(Math.max(0, openA), 1)}㎡（${ts(Math.max(0, openA))}坪）`]);
+  rows.push(['建蔽率の目安', `${fmt(sm.cover, 1)}%（上限${S.cov}%）`]);
+  return { rows, price: sm.price, ok: !EV.msg.length && sm.cover <= S.cov };
+}
+function renderPresent() {
+  if (!document.body.classList.contains('present') || !EV) return;
+  const f = summaryFigures();
+  $('presentCard').innerHTML = `<div class="big">＆Livin ${plan().kind === '2階' ? '2階建て' : '平屋'} ${plan().size}</div>
+    <div class="row2">${f.rows.map(r => `<div>${r[0]}</div><div>${r[1]}</div>`).join('')}</div>
+    ${$('sheetPrice').checked ? `<div style="margin-top:6px;font-size:15px"><b>本体＋追加部屋 ${yen(f.price * 1.1)}</b>（税込）</div>` : ''}
+    <div class="note" style="margin-top:4px">配置は検討用のイメージです。</div>`;
+}
+$('presentBtn').onclick = () => {
+  const on = document.body.classList.toggle('present');
+  $('presentBtn').textContent = on ? '入力に戻る' : 'お客様向け表示';
+  $('showDim').checked = true;
+  setTimeout(() => { resize2(); fit2(); resize3(); renderPresent(); }, 30);
+};
+const _renderRes = renderRes; renderRes = function () { _renderRes(); renderPresent(); };
+
+// ─────────── 提案シート（A4横 1枚。印刷またはPDFで保存） ───────────
+async function capture3D(W, H) {
+  await init3(); if (!T.ready) return null;
+  build3();
+  const R = T.renderer, keep = T.camera.position.clone(), keepT = T.ctl.target.clone();
+  camPreset('bird');
+  R.setSize(W, H, false); T.camera.aspect = W / H; T.camera.updateProjectionMatrix();
+  for (const t of SUR.tiles) t.setResolution(T.camera, W, H);
+  for (let i = 0; i < 15; i++) { T.camera.updateMatrixWorld(); for (const t of SUR.tiles) t.update(); R.render(T.scene, T.camera); await new Promise(r => setTimeout(r, 80)); }
+  const url = R.domElement.toDataURL('image/jpeg', 0.9);
+  T.camera.position.copy(keep); T.ctl.target.copy(keepT); T.ctl.update(); resize3();
+  return url;
+}
+$('sheetBtn').onclick = async () => {
+  if (S.land.pts.length < 3 || !EV) { alert('先に土地と建物を置いてください。'); return; }
+  const w = window.open('', '_blank'); if (!w) { alert('ポップアップがブロックされました。ブラウザで許可してください。'); return; }
+  w.document.write('<p style="font-family:sans-serif">提案シートを作っています…</p>');
+  $('sheetBtn').textContent = '作成中…';
+  // 配置図：距離を出し、全体が入る大きさで
+  const keepDim = $('showDim').checked; $('showDim').checked = true; fit2();
+  const img2 = c2.toDataURL('image/png');
+  $('showDim').checked = keepDim; draw2();
+  let img3 = null; try { img3 = await capture3D(1400, 900); } catch (e) { }
+  const f = summaryFigures(), p = plan(), d = new Date();
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  w.document.open();
+  w.document.write(`<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>${esc($('sheetTitle').value)}</title><style>
+    @page{size:A4 landscape;margin:10mm}
+    body{font-family:"Noto Sans JP","Yu Gothic UI",sans-serif;color:#2b2b2b;margin:0;padding:14px}
+    .head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #4a5a6a;padding-bottom:6px}
+    h1{font-size:20px;margin:0}.sub{color:#6b6b6b;font-size:12px}
+    .body{display:grid;grid-template-columns:1.05fr 1fr;gap:12px;margin-top:10px}
+    .imgs img{width:100%;max-height:84mm;object-fit:contain;background:#f4f2ee;border:1px solid #ddd8cf;border-radius:4px;display:block}
+    .cap{font-size:11px;color:#6b6b6b;margin:2px 0 8px}
+    table{border-collapse:collapse;width:100%;font-size:14px}td{border-bottom:1px solid #e5e1d8;padding:6px 4px}td:first-child{color:#6b6b6b;width:34%}
+    .price{margin-top:10px;font-size:18px;font-weight:700}
+    .note{font-size:11px;color:#6b6b6b;line-height:1.6;margin-top:10px}
+    .btn{position:fixed;right:14px;top:10px;padding:8px 16px;background:#4a5a6a;color:#fff;border:0;border-radius:4px;font-size:14px;cursor:pointer}
+    @media print{.btn{display:none}body{padding:0}}
+  </style></head><body>
+  <button class="btn" onclick="print()">印刷・PDFで保存</button>
+  <div class="head"><div><h1>${esc($('sheetTitle').value)}</h1><div class="sub">ARRCH 建築家監修 定額制デザイン住宅 ＆Livin</div></div><div class="sub">${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日</div></div>
+  <div class="body">
+    <div class="imgs"><img src="${img2}"><div class="cap">配置図（数字は建物の壁芯から境界までの距離・上が北）</div>
+      ${img3 ? `<img src="${img3}"><div class="cap">外観イメージ（3D）</div>` : ''}</div>
+    <div><table>${f.rows.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}
+      <tr><td>建物の大きさ</td><td>${fmt(EV.P.W, 2)}m × ${fmt(EV.P.D, 2)}m</td></tr></table>
+      ${$('sheetPrice').checked ? `<div class="price">本体＋追加部屋 ${yen(f.price * 1.1)}（税込）</div><div class="sub">（税抜 ${yen(f.price)}。外構・中庭の壁・地盤改良・諸費用などは別途）</div>` : ''}
+      <div class="note">・この配置は土地の検討用のイメージです。実際の配置・高さ・法規（斜線・道路後退など）は、設計で確認します。<br>・建蔽率は軒・ポーチを含まない目安です。<br>・周りの建物は国土交通省 PLATEAU（3D都市モデル）の整備時点のものです（3Dに表示した場合）。</div>
+    </div>
+  </div></body></html>`);
+  w.document.close();
+  $('sheetBtn').textContent = '提案シートを作る（印刷・PDF）';
+};
+
+// ─────────── リセット（最初の状態に戻す） ───────────
+$('resetBtn').onclick = () => {
+  if (!confirm('土地・建物・駐車場・中庭などを、すべて最初の状態に戻します。保存していない検討は消えます。よろしいですか？')) return;
+  try { localStorage.removeItem(KEY); } catch (e) { }
+  if (document.body.classList.contains('present')) $('presentBtn').click();
+  $('surr').value = 'model'; SUR.mode = 'model'; if (T.ready) setSurroundings('model');
+  $('aiBox').classList.add('hide'); $('fitModal').classList.remove('on');
+  mode = 'select'; trace = []; calibPts = []; sel = null; tip('');
+  $('landMode').value = 'map'; $('landMode').onchange(); $('mapQ').value = ''; $('mapQ').title = '';
+  $('editVtx').checked = false; $('moveAll').checked = false; $('fixRot').checked = false; autoNote = '';
+  applyState(defaultState());
+  setTimeout(runAuto, 50);
+};
+
+// ─────────── はじめ ───────────
+applyState(load() || defaultState());
+if (!load()) setTimeout(runAuto, 50);
+</script>
+</body>
+</html>
