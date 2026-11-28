@@ -170,7 +170,7 @@ body.present #v3 #camBtns{top:auto;bottom:44px}
     <div class="row"><label><input type="checkbox" id="fixRot"> 今の向きのまま</label></div>
     <div class="row"><label style="min-width:auto"><input type="checkbox" id="keepIn" checked> 建物を後退距離の内側に保つ（はみ出したら近い位置へ動かす）</label></div>
     <div class="row"><button class="pri" id="auto">自動で配置する</button><button id="fitList">この土地に置けるプランを一覧で見る</button></div>
-    <div class="note">配置図で建物・車をドラッグで動かせます。建物の上の丸を引くと回ります（Shiftで1°刻み）。選んだものは矢印キーで10cm（Shiftで1cm）ずつ動きます。</div>
+    <div class="note">配置図・3Dで建物・車をドラッグで動かせます（建物は後退距離の線で止まります）。建物の上の丸を引くと回ります（Shiftで1°刻み）。選んだものは矢印キーで10cm（Shiftで1cm）ずつ動きます。</div>
   </div></details>
 
   <details id="dView"><summary>6. 表示・保存</summary><div class="sec">
@@ -564,6 +564,27 @@ body.present #v3 #camBtns{top:auto;bottom:44px}
     return null;
   }
 
+  // ドラッグで建物を from→to へ動かすとき、後退距離の線で止める（線に当たったら線に沿って滑らせる）。
+  // 返り値 {x, y, hit}（hit＝線に当たって止めた）。from がもともと入っていないときは止めない（離したときに直す）
+  function constrainMove(st, from, to) {
+    const okAt = (x, y) => !evaluate(Object.assign({}, st, { b: Object.assign({}, st.b, { x, y }), cars: [] })).placeMsg.length;
+    if (okAt(to.x, to.y)) return { x: to.x, y: to.y, hit: false };
+    if (!okAt(from.x, from.y)) return { x: to.x, y: to.y, hit: false };
+    const d = [to.x - from.x, to.y - from.y], r = (st.b.rot || 0) * Math.PI / 180;
+    const axes = edgeInfo(st.land.pts).map(e => e.u).concat([[Math.cos(r), Math.sin(r)], [-Math.sin(r), Math.cos(r)]]);
+    const dirs = [d].concat(axes.map(u => { const k = d[0] * u[0] + d[1] * u[1]; return [u[0] * k, u[1] * k]; }));
+    let best = { x: from.x, y: from.y }, bd = Math.hypot(d[0], d[1]);
+    for (const v of dirs) {
+      if (Math.hypot(v[0], v[1]) < 1e-9) continue;
+      let lo = 0, hi = 1;
+      if (okAt(from.x + v[0], from.y + v[1])) lo = 1;
+      else for (let k = 0; k < 11; k++) { const m = (lo + hi) / 2; if (okAt(from.x + v[0] * m, from.y + v[1] * m)) lo = m; else hi = m; }
+      const p = { x: from.x + v[0] * lo, y: from.y + v[1] * lo }, dd = Math.hypot(to.x - p.x, to.y - p.y);
+      if (dd < bd - 1e-9) { bd = dd; best = p; }
+    }
+    return { x: best.x, y: best.y, hit: true };
+  }
+
   const PREF = { north: [0, 1], south: [0, -1], east: [1, 0], west: [-1, 0] };
 
   // 建物と車をまとめて置く。返り値 {b, cars, ok, note}
@@ -777,7 +798,7 @@ body.present #v3 #camBtns{top:auto;bottom:44px}
     });
   }
 
-  const api = { nearestValid, cleanRing, mergeParcels, parcelAt, landFromParcels, detectEdges, fitAllPlans, BASE_PRICE, BASE_KEN, ROOMS, CARS, KEN, area, centroid, inPoly, ptSeg, segSeg, polyDist, convexOverlap, insidePoly, edgeDists, planDims, planPrice, attach, buildParts, sharedLen, checkRules, toWorld, rectWorld, carRect, evaluate, edgeInfo, placeCars, autoLayout, sunPos, rectLand, summary };
+  const api = { constrainMove, nearestValid, cleanRing, mergeParcels, parcelAt, landFromParcels, detectEdges, fitAllPlans, BASE_PRICE, BASE_KEN, ROOMS, CARS, KEN, area, centroid, inPoly, ptSeg, segSeg, polyDist, convexOverlap, insidePoly, edgeDists, planDims, planPrice, attach, buildParts, sharedLen, checkRules, toWorld, rectWorld, carRect, evaluate, edgeInfo, placeCars, autoLayout, sunPos, rectLand, summary };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.G = api;
 })(this);
 
@@ -1096,7 +1117,7 @@ c2.addEventListener('pointermove', e => {
   if (!drag) { const h = hitTest(w); const nh = h && h.t === 'edge' ? { edge: h.i } : null; if (JSON.stringify(nh) !== JSON.stringify(hover)) { hover = nh; draw2(); } c2.style.cursor = h ? (h.t === 'edge' ? 'pointer' : 'move') : 'default'; return; }
   if (drag.t === 'pick') { if (Math.hypot(sx - drag.sx, sy - drag.sy) >= 5) { V.ox = drag.ox + sx - drag.sx; V.oy = drag.oy + sy - drag.sy; draw2(); } return; }
   if (drag.t === 'pan') { V.ox = drag.ox + sx - drag.sx; V.oy = drag.oy + sy - drag.sy; draw2(); return; }
-  if (drag.t === 'bldg') { S.b.x = drag.x + w[0] - drag.w[0]; S.b.y = drag.y + w[1] - drag.w[1]; changed(false); return; }
+  if (drag.t === 'bldg') { moveBldg(drag.x + w[0] - drag.w[0], drag.y + w[1] - drag.w[1]); return; }
   if (drag.t === 'car') { const c = S.cars[drag.i]; c.x = drag.x + w[0] - drag.w[0]; c.y = drag.y + w[1] - drag.w[1]; changed(false); return; }
   if (drag.t === 'vtx') { S.land.pts[drag.i] = w; changed(false); return; }
   if (drag.t === 'all') {
@@ -1108,12 +1129,14 @@ c2.addEventListener('pointermove', e => {
   if (drag.t === 'rot') {
     let a = Math.atan2(w[1] - S.b.y, w[0] - S.b.x) * 180 / Math.PI - 90;
     a = e.shiftKey ? Math.round(a) : Math.round(a / 5) * 5;
-    S.b.rot = ((a % 360) + 360) % 360; $('bRot').value = S.b.rot; changed(false); return;
+    const nr = ((a % 360) + 360) % 360;
+    if ($('keepIn').checked && nr !== S.b.rot && !G.evaluate(Object.assign(st(), { cars: [] })).placeMsg.length && G.evaluate(Object.assign(st(), { b: Object.assign({}, S.b, { rot: nr }), cars: [] })).placeMsg.length) { tip('この向きにすると後退距離からはみ出します'); return; }
+    tip(''); S.b.rot = nr; $('bRot').value = S.b.rot; changed(false); return;
   }
 });
 c2.addEventListener('pointerup', e => {
   if (drag && drag.t === 'pick') { const [sx, sy] = evPos(e); if (Math.hypot(sx - drag.sx, sy - drag.sy) < 5) pickAt(drag.w); drag = null; return; }
-  const d = drag; drag = null; if (d && d.t !== 'pan') changed(true);
+  const d = drag; drag = null; if (d && d.t === 'bldg' || d && d.t === 'rot') tip(''); if (d && d.t !== 'pan') changed(true);
 });
 c2.addEventListener('dblclick', e => {
   const w = S2W(...evPos(e)), h = hitTest(w);
@@ -1138,7 +1161,8 @@ window.addEventListener('keydown', e => {
   if (!mv || !sel) return;
   e.preventDefault();
   const o = sel === 'bldg' || sel === 'rot' ? S.b : sel.startsWith('car') ? S.cars[+sel.slice(3)] : null;
-  if (o) { o.x += mv[0]; o.y += mv[1]; changed(true); }
+  if (o === S.b) { moveBldg(S.b.x + mv[0], S.b.y + mv[1]); changed(true); }
+  else if (o) { o.x += mv[0]; o.y += mv[1]; changed(true); }
 });
 function tip(t) { const el = $('modeTip'); el.textContent = t; el.style.display = t ? 'block' : 'none'; }
 function startTrace() { if (pickMode) $('pickFude').onclick(); if (!under.ready && !(S.under && S.under.kind === 'gsi') && $('landMode').value !== 'pts') { alert('先に地図か画像を出してください。'); return; } mode = 'trace'; trace = []; sel = null; tip('敷地の角を順にクリック。最初の点をクリック（またはEnter）で閉じる。Backspace：1つ戻す ／ Esc：やめる'); showTab('2'); }
@@ -1334,6 +1358,14 @@ function changed(full) {
 }
 function autoNoteClearIfOk() { if (noteKeep) { noteKeep = false; return; } if (EV && !EV.msg.length) autoNote = ''; }
 let noteKeep = false;
+// 建物を (x,y) へ動かす。「後退距離の内側に保つ」がONなら後退線で止める（当たったら線に沿って滑る）
+function moveBldg(x, y) {
+  if ($('keepIn').checked && S.land.pts.length >= 3) {
+    const m = G.constrainMove(st(), { x: S.b.x, y: S.b.y }, { x, y });
+    S.b.x = m.x; S.b.y = m.y; tip(m.hit ? '後退距離の線で止めています（「建物を後退距離の内側に保つ」を外すと自由に動かせます）' : '');
+  } else { S.b.x = x; S.b.y = y; }
+  changed(false);
+}
 // 部屋・中庭を足した、向きを変えた、後退距離を変えた等で建物（中庭の壁を含む）がはみ出したら、向きはそのまま一番近い入る位置へ動かす
 function keepInside() {
   if (!$('keepIn').checked || S.land.pts.length < 3) return;
@@ -1598,6 +1630,7 @@ async function init3() {
         $('compN').parentElement.style.transform = `rotate(${-az}rad)`;
       };
       loop();
+      bind3dDrag();
       resize3(); camPreset('bird');
       if (SUR.mode !== 'none') setSurroundings(SUR.mode); // 3Dを初めて開いたときに周りを読み込む
     } catch (e) { $('v3').insertAdjacentHTML('beforeend', '<div class="hint" style="top:50%;bottom:auto">3Dを読み込めませんでした。ネットにつながっているか確かめてください（配置図は使えます）。</div>'); }
@@ -1929,6 +1962,30 @@ function setSun() {
   T.sun.intensity = s.alt > 0 ? 2.2 : 0.05;
   const sc = T.sun.shadow.camera, ext = surOn() ? Math.max(70, B.R * 2.5) : Math.max(25, B.R * 1.2); sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 1; sc.far = 400; sc.updateProjectionMatrix();
 }
+// 3Dで建物・車をドラッグして動かす（建物は後退線で止まる）。それ以外の所のドラッグは今まで通り視点を回す
+function bind3dDrag() {
+  const THREE = T.THREE, el = T.renderer.domElement, ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  let d3 = null;
+  const ndc = e => { const r = el.getBoundingClientRect(); return new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); };
+  const pick = e => { ray.setFromCamera(ndc(e), T.camera); const h = ray.intersectObjects(T.grp.children, true).find(x => x.object.userData.bldg || x.object.userData.car != null); return h ? h.object.userData : null; };
+  const ground = e => { ray.setFromCamera(ndc(e), T.camera); const v = new THREE.Vector3(); return ray.ray.intersectPlane(plane, v) ? [v.x, -v.z] : null; };
+  $('v3').addEventListener('pointerdown', e => { // 捕捉段階：OrbitControls より先に受ける
+    if (e.button !== 0 || e.target !== el) return;
+    const u = pick(e), g = u && ground(e); if (!u || !g) return;
+    T.ctl.enabled = false; el.setPointerCapture(e.pointerId);
+    d3 = u.bldg ? { t: 'bldg', g, x: S.b.x, y: S.b.y } : { t: 'car', i: u.car, g, x: S.cars[u.car].x, y: S.cars[u.car].y };
+    sel = d3.t === 'bldg' ? 'bldg' : 'car' + d3.i; e.stopPropagation();
+  }, true);
+  el.addEventListener('pointermove', e => {
+    if (!d3) { el.style.cursor = pick(e) ? 'move' : ''; return; }
+    const g = ground(e); if (!g) return;
+    const x = d3.x + g[0] - d3.g[0], y = d3.y + g[1] - d3.g[1];
+    if (d3.t === 'bldg') moveBldg(x, y); else { const c = S.cars[d3.i]; c.x = x; c.y = y; changed(false); }
+    rebuild3(true);
+  });
+  const end = e => { if (!d3) return; d3 = null; T.ctl.enabled = true; tip(''); try { el.releasePointerCapture(e.pointerId); } catch (_) { } changed(true); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
 function rebuild3(force) {
   if (!T.ready || $('v3').classList.contains('hide')) return;
   clearTimeout(rebuildT); rebuildT = setTimeout(build3, force ? 0 : 60);
@@ -2017,7 +2074,7 @@ function build3() {
   const box = (r, h, mat, y0 = 0) => {
     const c = G.toWorld(b, [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2]);
     const g = new THREE.BoxGeometry(r[2] - r[0], h, r[3] - r[1]);
-    return add(g, mat, c[0], y0 + h / 2, -c[1], ry);
+    const m = add(g, mat, c[0], y0 + h / 2, -c[1], ry); m.userData.bldg = true; return m;
   };
   // 外観だけ（間取りは出さない）
   for (const part of EV.P.parts) {
@@ -2038,7 +2095,7 @@ function build3() {
   EV.carPolys.forEach((cp, i) => {
     const car = S.cars[i], d = S.carDims[car.type], rr = (car.rot || 0) * Math.PI / 180;
     const cg = carModel(THREE, car.type, d, CAR_COLORS[i % CAR_COLORS.length]);
-    cg.position.set(car.x, 0, -car.y); cg.rotation.y = rr; grp.add(cg);
+    cg.position.set(car.x, 0, -car.y); cg.rotation.y = rr; cg.traverse(o => o.userData.car = i); grp.add(cg);
     // 駐車枠
     const fr = cp.concat([cp[0]]).map(p => new THREE.Vector3(p[0], 0.04, -p[1]));
     grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(fr), new THREE.LineBasicMaterial({ color: 0xffffff })));
