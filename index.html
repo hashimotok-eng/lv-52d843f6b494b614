@@ -203,7 +203,7 @@ body.present #v3 #camBtns{top:auto;bottom:44px}
     <button id="dimAll" title="土地・建物・駐車の寸法をまとめて表示">寸法をすべて表示</button><button id="resetBtn">リセット</button><button id="fit">全体を表示</button><button id="presentBtn" class="pri">お客様向け表示</button>
   </div>
   <div id="views">
-    <div id="presentCard"></div><div id="dimBox" class="hide"></div><div id="v2"><canvas id="c2"></canvas><div id="modeTip"></div><div class="hint" id="hint2">ドラッグ：移動 ／ 空いた所をドラッグ：画面を動かす ／ ホイール：拡大縮小</div></div>
+    <div id="presentCard"></div><div id="dimBox" class="hide"></div><div id="v2"><canvas id="c2"></canvas><div id="modeTip"></div><div class="hint" id="hint2">建物・車をドラッグ：動かす ／ 空いた所をドラッグ・2本指で滑らせる：画面を動かす ／ 2本指でつまむ・広げる（ホイール）：拡大縮小</div></div>
     <div id="v3" class="hide"><div id="dim3"></div>
       <div id="camBtns"><button data-cam="bird">鳥瞰</button><button data-cam="top">真上</button><button data-cam="road">道路から</button><button data-cam="S">南</button><button data-cam="N">北</button><button data-cam="E">東</button><button data-cam="W">西</button>
         <select id="surr"><option value="model">周り：建物を立体で（模型）</option><option value="flat">周り：建物を平面で（形だけ）</option><option value="none">周り：なし</option></select>
@@ -223,7 +223,7 @@ body.present #v3 #camBtns{top:auto;bottom:44px}
       <div id="attr"></div>
       <div id="sunBox">日影 <select id="season"><option value="winter">冬至</option><option value="equinox">春分・秋分</option><option value="summer">夏至</option></select>
         <input type="range" id="hour" min="6" max="18" step="0.25" value="12"><span id="hourL">12:00</span></div>
-      <div class="hint">左ドラッグ：回す ／ 右ドラッグ：動かす ／ ホイール：寄る・引く</div>
+      <div class="hint">建物・車をドラッグ：動かす ／ 空いた所をドラッグ：回す ／ 2本指で滑らせる（Shift＋ドラッグ）：視点を動かす ／ 2本指でつまむ・広げる（ホイール）：寄る・引く</div>
     </div>
   </div>
 </div>
@@ -1154,9 +1154,27 @@ c2.addEventListener('dblclick', e => {
   if (h && h.t === 'edge') { const ed = S.land.edges[h.i]; ed.type = ed.type === 'road' ? 'neighbor' : 'road'; renderEdges(); changed(true); }
 });
 c2.addEventListener('contextmenu', e => e.preventDefault());
+// タッチパッドとマウスのホイールの見分け（2026-11-29）
+// 2本指で滑らせる＝画面を動かす／2本指でつまむ・広げる（ctrlKey付きで届く）＝拡大縮小／マウスのホイール＝拡大縮小
+// 一続きの操作の最初の1回で決める（タッチパッドの最初は小さい値・横成分あり、マウスは1目盛り100前後の整数）
+const wheelKind = (() => {
+  let last = 0, kind = 'mouse';
+  return e => {
+    const now = performance.now();
+    if (now - last > 250) {
+      if (e.ctrlKey) kind = 'pinch';
+      else if (e.deltaMode !== 0) kind = 'mouse';
+      else kind = (e.deltaX !== 0 || !Number.isInteger(e.deltaY) || Math.abs(e.deltaY) < 50) ? 'pad' : 'mouse';
+    } else if (e.ctrlKey) kind = 'pinch';
+    last = now; return kind;
+  };
+})();
+const wheelZoom = (e, k) => k === 'pinch' ? Math.exp(-e.deltaY * 0.01) : (e.deltaY < 0 ? 1.15 : 1 / 1.15);
 c2.addEventListener('wheel', e => {
-  e.preventDefault(); const [sx, sy] = evPos(e), w = S2W(sx, sy);
-  V.s = Math.max(1, Math.min(400, V.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+  e.preventDefault(); const k = wheelKind(e);
+  if (k === 'pad') { V.ox -= e.deltaX; V.oy -= e.deltaY; draw2(); return; }
+  const [sx, sy] = evPos(e), w = S2W(sx, sy);
+  V.s = Math.max(1, Math.min(400, V.s * wheelZoom(e, k)));
   V.ox = sx - w[0] * V.s; V.oy = sy + w[1] * V.s; draw2();
 }, { passive: false });
 window.addEventListener('keydown', e => {
@@ -1626,6 +1644,22 @@ async function init3() {
       const scene = new THREE.Scene(); scene.background = new THREE.Color(0xdfe8ef);
       const cam = new THREE.PerspectiveCamera(40, 1, 0.3, 4000);
       const ctl = new OrbitControls(cam, r.domElement); ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI / 2 - 0.02;
+      ctl.enableZoom = false; // ホイールは下で受ける（タッチパッドの2本指＝動かす、つまむ＝寄る・引く）
+      r.domElement.addEventListener('wheel', e => {
+        e.preventDefault(); const k = wheelKind(e);
+        const off = cam.position.clone().sub(ctl.target), dist = off.length();
+        if (k === 'pad') { // 地面に沿って平行に動かす（画面の上下＝奥・手前）
+          const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0); right.y = 0; right.normalize();
+          const fwd = new THREE.Vector3(); cam.getWorldDirection(fwd); fwd.y = 0;
+          if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1).applyQuaternion(cam.quaternion).setY(0); // 真上から見ているとき
+          if (fwd.lengthSq() < 1e-6) { fwd.setFromMatrixColumn(cam.matrixWorld, 1); fwd.y = 0; }
+          fwd.normalize();
+          const s = dist * 0.0012, mv = right.multiplyScalar(e.deltaX * s).add(fwd.multiplyScalar(e.deltaY * s)); // 配置図と同じ向き（ページのスクロールと同じ）
+          cam.position.add(mv); ctl.target.add(mv); return;
+        }
+        const nd = Math.max(3, Math.min(1500, dist / wheelZoom(e, k)));
+        cam.position.copy(ctl.target).add(off.multiplyScalar(nd / dist));
+      }, { passive: false });
       scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f80, 0.9));
       const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
       scene.add(sun); scene.add(sun.target);
