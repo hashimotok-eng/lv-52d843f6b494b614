@@ -1451,13 +1451,22 @@ function parseLoc(q) {
   if (m) return { lat: +m[1], lng: +m[2] };
   return { addr: q.replace(/^https?:\/\/\S+/, '') };
 }
+// 長いGoogleマップのURL（座標入り）を貼ったら、そのまま読み込む
+$('mapQ').addEventListener('paste', () => setTimeout(() => { const r = parseLoc($('mapQ').value); if (r.lat) $('mapGo').click(); }, 0));
 $('mapGo').onclick = async () => {
   const q = $('mapQ').value; if (!q.trim()) return;
   let r = parseLoc(q); if (r.err) { alert(r.err); return; }
   $('mapGo').textContent = '読み込み中…';
   if (r.short) {
     const full = await resolveShort(r.short);
-    if (!full) { $('mapGo').textContent = '土地を読み込む'; alert(/github\.io$/.test(location.hostname) ? 'Webで開いたツールでは、Googleマップの短縮リンク（maps.app.goo.gl）を読めません。リンクを一度ブラウザで開き、アドレスバーに出る長いURLを貼ってください。住所を入れても読み込めます。' : '短縮リンクを読めませんでした。同じフォルダの「配置検討ツールを開く.bat」からツールを開くと、短縮リンクをそのまま使えます（または、ブラウザでリンクを開いたあとの長いURLか住所を貼ってください）。'); return; }
+    if (!full) {
+      // ブラウザだけでは短縮リンクの行き先を読めない（Googleが許可していない）。リンクを別タブで開き、長いURLを貼ってもらう
+      $('mapGo').textContent = '土地を読み込む';
+      const w = window.open(r.short, '_blank');
+      $('mapQ').value = ''; $('mapQ').placeholder = 'Googleマップのタブのアドレスバーの長いURLをここに貼る（貼ると自動で読み込みます）'; $('mapQ').focus();
+      alert((w ? 'Googleマップを新しいタブで開きました。' : 'ブラウザがタブを開くのを止めました。短縮リンクを自分で開いてください。') + '\nそのタブのアドレスバーのURL（長いURL）をコピーして、この入力欄に貼ってください。貼ると自動で読み込みます。\n\n※このPCで「配置検討ツールを開く.bat」を起動しておくと、短縮リンクのまま読めます。');
+      return;
+    }
     r = parseLoc(full);
     if (!r.lat) { $('mapGo').textContent = '土地を読み込む'; alert('リンク先に場所の座標が見つかりませんでした。ピンを立てた場所のリンクか、住所を入れてください。'); return; }
     const nm = decodeURIComponent((full.match(/\/maps\/place\/([^/]+)/) || [])[1] || '').replace(/\+/g, ' ');
