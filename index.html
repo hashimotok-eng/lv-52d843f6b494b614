@@ -46,6 +46,10 @@ button.on{background:var(--acc2);border-color:var(--acc2);color:#fff}
 #c2{width:100%;height:100%;display:block;background:#eef0ea;touch-action:none}
 #v3 canvas{display:block}
 .hint{position:absolute;left:10px;bottom:8px;background:rgba(255,255,255,.88);padding:4px 8px;border-radius:4px;font-size:11px;color:var(--sub);pointer-events:none;max-width:70%}
+#dim3{position:absolute;inset:0;pointer-events:none;overflow:hidden}#dim3 .dl{position:absolute;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);font-size:11px;font-weight:bold;padding:0 4px;border-radius:3px;white-space:nowrap}
+#dimBox{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.95);border:1px solid #ccc;border-radius:6px;padding:6px 10px;font-size:12px;line-height:1.6;z-index:5;pointer-events:none;max-width:70%}
+body.present #dimBox{bottom:44px}
+#views:has(#v3:not(.hide)) #dimBox{bottom:56px}
 #modeTip{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#334;color:#fff;padding:6px 12px;border-radius:16px;font-size:12px;display:none}
 #compass{position:absolute;right:12px;top:12px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.9);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
 #compass div{font-weight:700;color:var(--ng);transition:none}
@@ -196,11 +200,11 @@ body.present #v3 #camBtns{top:auto;bottom:44px}
     <span class="sp"></span>
     <label><input type="checkbox" id="showDim" checked> 距離</label>
     <label><input type="checkbox" id="showUnder" checked> 地図・画像</label>
-    <button id="resetBtn">リセット</button><button id="fit">全体を表示</button><button id="presentBtn" class="pri">お客様向け表示</button>
+    <button id="dimAll" title="土地・建物・駐車の寸法をまとめて表示">寸法をすべて表示</button><button id="resetBtn">リセット</button><button id="fit">全体を表示</button><button id="presentBtn" class="pri">お客様向け表示</button>
   </div>
   <div id="views">
-    <div id="presentCard"></div><div id="v2"><canvas id="c2"></canvas><div id="modeTip"></div><div class="hint" id="hint2">ドラッグ：移動 ／ 空いた所をドラッグ：画面を動かす ／ ホイール：拡大縮小</div></div>
-    <div id="v3" class="hide">
+    <div id="presentCard"></div><div id="dimBox" class="hide"></div><div id="v2"><canvas id="c2"></canvas><div id="modeTip"></div><div class="hint" id="hint2">ドラッグ：移動 ／ 空いた所をドラッグ：画面を動かす ／ ホイール：拡大縮小</div></div>
+    <div id="v3" class="hide"><div id="dim3"></div>
       <div id="camBtns"><button data-cam="bird">鳥瞰</button><button data-cam="top">真上</button><button data-cam="road">道路から</button><button data-cam="S">南</button><button data-cam="N">北</button><button data-cam="E">東</button><button data-cam="W">西</button>
         <select id="surr"><option value="model">周り：建物を立体で（模型）</option><option value="flat">周り：建物を平面で（形だけ）</option><option value="none">周り：なし</option></select>
         <button id="aiBtn" class="pri">AIで写真風に（Gemini）</button><button id="svBtn">ストリートビュー</button><button id="geBtn">Google Earth（3D）</button></div>
@@ -1047,6 +1051,7 @@ function draw2() {
     poly2(ws, 'rgba(60,70,90,.6)');
     text2(`${i + 1}`, [car.x, car.y], { size: 12, bold: true, color: '#333' });
   });
+  if (dimOn) drawDims2();
   // なぞり中
   if (mode === 'trace' && trace.length) {
     g2.strokeStyle = '#e67e22'; g2.lineWidth = 2; g2.beginPath();
@@ -1090,6 +1095,11 @@ function evPos(e) { const r = c2.getBoundingClientRect(); return [e.clientX - r.
 c2.addEventListener('pointerdown', e => {
   c2.setPointerCapture(e.pointerId);
   const [sx, sy] = evPos(e), w = S2W(sx, sy);
+  if (e.button === 2 && mode === 'select') { // 右ボタン：建物・車の上なら動かす、それ以外は画面を動かす
+    const h = hitTest(w);
+    if (h && h.t === 'car') { sel = 'car' + h.i; drag = { t: 'car', i: h.i, w, x: S.cars[h.i].x, y: S.cars[h.i].y }; draw2(); return; }
+    if (h && h.t === 'bldg') { sel = 'bldg'; drag = { t: 'bldg', w, x: S.b.x, y: S.b.y }; draw2(); return; }
+  }
   if (e.button === 2 || e.button === 1) { drag = { t: 'pan', sx, sy, ox: V.ox, oy: V.oy }; return; }
   if (pickMode && mode === 'select') { drag = { t: 'pick', sx, sy, ox: V.ox, oy: V.oy, w }; return; }
   if (mode === 'trace') {
@@ -1351,7 +1361,7 @@ function changed(full) {
   if (full && !drag) keepInside();
   EV = G.evaluate(st());
   if (full) autoNoteClearIfOk();
-  draw2(); renderRes();
+  draw2(); renderRes(); if (dimOn) updateDimBox();
   rebuild3();
   if (full) surLandChanged();
   clearTimeout(saveT); saveT = setTimeout(save, 400);
@@ -1385,6 +1395,7 @@ function showTab(t) {
   setTimeout(() => { resize2(); draw2(); if (t !== '2') { init3().then(() => { resize3(); rebuild3(true); }); } }, 30);
 }
 $('tab2').onclick = () => showTab('2'); $('tab3').onclick = () => showTab('3'); $('tabB').onclick = () => showTab('B');
+$('dimAll').onclick = () => toggleDim();
 ['showDim', 'showUnder'].forEach(id => $(id).onchange = () => { draw2(); rebuild3(); });
 $('fit').onclick = () => { fit2(); camPreset('bird'); };
 window.addEventListener('resize', () => { resize2(); draw2(); resize3(); });
@@ -1625,7 +1636,7 @@ async function init3() {
         if ($('v3').classList.contains('hide')) return;
         ctl.update(); cam.updateMatrixWorld();
         for (const t of SUR.tiles) t.update();
-        r.render(scene, cam);
+        r.render(scene, cam); placeDim3();
         const v = new THREE.Vector3(); cam.getWorldDirection(v); const az = Math.atan2(v.x, -v.z);
         $('compN').parentElement.style.transform = `rotate(${-az}rad)`;
       };
@@ -1970,7 +1981,7 @@ function bind3dDrag() {
   const pick = e => { ray.setFromCamera(ndc(e), T.camera); const h = ray.intersectObjects(T.grp.children, true).find(x => x.object.userData.bldg || x.object.userData.car != null); return h ? h.object.userData : null; };
   const ground = e => { ray.setFromCamera(ndc(e), T.camera); const v = new THREE.Vector3(); return ray.ray.intersectPlane(plane, v) ? [v.x, -v.z] : null; };
   $('v3').addEventListener('pointerdown', e => { // 捕捉段階：OrbitControls より先に受ける
-    if (e.button !== 0 || e.target !== el) return;
+    if ((e.button !== 0 && e.button !== 2) || e.target !== el) return; // 左でも右でも建物・車をつかめる
     const u = pick(e), g = u && ground(e); if (!u || !g) return;
     T.ctl.enabled = false; el.setPointerCapture(e.pointerId);
     d3 = u.bldg ? { t: 'bldg', g, x: S.b.x, y: S.b.y } : { t: 'car', i: u.car, g, x: S.cars[u.car].x, y: S.cars[u.car].y };
@@ -2023,6 +2034,78 @@ function carModel(THREE, type, d, color) {
   const lamp = (z, c, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(W * 0.8, 0.08, 0.03), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25 })); m.position.set(0, y, z); g.add(m); };
   lamp(L / 2 + 0.005, 0xf5f2e6, H * (sh[0][2][1] - 0.06)); lamp(-L / 2 - 0.005, 0xb3261e, H * (sh[0][sh[0].length - 1][1] - 0.06));
   return g;
+}
+// ── 寸法をすべて表示（土地の辺・建物の幅と奥行き・駐車スペース）2026-11-29 ──
+let dimOn = false;
+function dimItems() {
+  const out = []; if (!S || !EV) return out;
+  // 線分 a-b を、多角形の中心 c から離れる向きに off(m) ずらして寸法線にする
+  const add = (a, b, c, off, kind, col) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.05) return;
+    let n = [-dy / L, dx / L]; const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if ((m[0] - c[0]) * n[0] + (m[1] - c[1]) * n[1] < 0) n = [-n[0], -n[1]];
+    out.push({ a, b, n, off, L, kind, col, t: fmt(L, 2) + 'm' });
+  };
+  const land = S.land.pts;
+  if (land.length >= 3) { const c = G.centroid(land); for (let i = 0; i < land.length; i++) add(land[i], land[(i + 1) % land.length], c, 1.5, 'land', '#c0392b'); }
+  for (const part of EV.P.parts) {
+    if (part.kind !== 'base' && part.kind !== 'room') continue;
+    const w = G.rectWorld(S.b, part.r), c = G.centroid(w), off = part.kind === 'base' ? 0.8 : 0.5, col = part.kind === 'base' ? '#1f3a5a' : '#7a5a2a';
+    add(w[0], w[1], c, off, part.kind, col); add(w[1], w[2], c, off, part.kind, col);
+  }
+  EV.carPolys.forEach(cp => { const c = G.centroid(cp); add(cp[0], cp[1], c, 0.35, 'car', '#555'); add(cp[1], cp[2], c, 0.35, 'car', '#555'); });
+  return out;
+}
+function drawDims2() {
+  for (const d of dimItems()) {
+    if (d.kind === 'land') continue; // 土地の辺は「辺1 ○m」をもう出している
+    const o = [d.n[0] * d.off, d.n[1] * d.off], a = [d.a[0] + o[0], d.a[1] + o[1]], b = [d.b[0] + o[0], d.b[1] + o[1]];
+    const pa = W2S(a), pb = W2S(b), qa = W2S(d.a), qb = W2S(d.b);
+    g2.strokeStyle = d.col; g2.lineWidth = 1; g2.beginPath();
+    g2.moveTo(qa[0], qa[1]); g2.lineTo(pa[0], pa[1]); g2.moveTo(qb[0], qb[1]); g2.lineTo(pb[0], pb[1]); // 引出し線
+    g2.moveTo(pa[0], pa[1]); g2.lineTo(pb[0], pb[1]); g2.stroke();
+    [pa, pb].forEach(q => { g2.beginPath(); g2.arc(q[0], q[1], 2.2, 0, 7); g2.fillStyle = d.col; g2.fill(); });
+    text2(d.t, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], { size: 11, bold: true, color: d.col, bg: 'rgba(255,255,255,.9)' });
+  }
+}
+let dim3Labels = [];
+function build3Dims() {
+  const box = $('dim3'); box.innerHTML = ''; dim3Labels = [];
+  if (!dimOn) return;
+  const THREE = T.THREE;
+  for (const d of dimItems()) {
+    const o = [d.n[0] * d.off, d.n[1] * d.off], a = [d.a[0] + o[0], d.a[1] + o[1]], b = [d.b[0] + o[0], d.b[1] + o[1]], y = 0.06;
+    const v = p => new THREE.Vector3(p[0], y, -p[1]);
+    const g = new THREE.BufferGeometry().setFromPoints([v(d.a), v(a), v(a), v(b), v(b), v(d.b)]);
+    const ln = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: d.col, depthTest: false })); ln.renderOrder = 10; T.grp.add(ln);
+    const el = document.createElement('div'); el.className = 'dl'; el.style.color = d.col; el.textContent = d.t; box.appendChild(el);
+    dim3Labels.push({ el, p: new THREE.Vector3((a[0] + b[0]) / 2, y, -(a[1] + b[1]) / 2) });
+  }
+  placeDim3();
+}
+function placeDim3() {
+  if (!dim3Labels.length) return;
+  const r = T.renderer.domElement.getBoundingClientRect();
+  for (const l of dim3Labels) {
+    const p = l.p.clone().project(T.camera), vis = p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1;
+    l.el.style.display = vis ? '' : 'none';
+    if (vis) { l.el.style.left = ((p.x + 1) / 2 * r.width) + 'px'; l.el.style.top = ((1 - p.y) / 2 * r.height) + 'px'; }
+  }
+}
+function updateDimBox() {
+  const bx = $('dimBox'), on = dimOn && S && EV; bx.classList.toggle('hide', !on); if (!on) return;
+  const rows = [];
+  if (S.land.pts.length >= 3) { const a = Math.abs(G.area(S.land.pts)); rows.push(`<b>土地</b> ${fmt(a, 2)}㎡（${fmt(a / 3.30579, 2)}坪）／ 辺 ${G.edgeInfo(S.land.pts).map((e, i) => (i + 1) + '：' + fmt(e.L, 2)).join('　')} m`); }
+  const pl = plan(); if (pl) rows.push(`<b>建物</b> ${pl.kind === '2階' ? '2階建て' : '平屋'} ${pl.size}　幅 ${fmt(EV.P.W, 2)}m × 奥行き ${fmt(EV.P.D, 2)}m`);
+  EV.P.parts.filter(p => p.kind === 'room').forEach(p => rows.push(`<b>追加${p.idx + 1}</b> ${p.def.label}　${fmt(Math.abs(p.r[2] - p.r[0]), 2)}m × ${fmt(Math.abs(p.r[3] - p.r[1]), 2)}m`));
+  const J = { kei: '軽自動車', normal: '普通乗用車', large: 'ミニバン' };
+  S.cars.forEach((c, i) => { const d = S.carDims[c.type] || {}; rows.push(`<b>駐車${i + 1}</b> ${J[c.type] || c.type}　枠 ${fmt(d.w, 2)}m × ${fmt(d.l, 2)}m（車体 ${fmt(d.bw, 2)}m × ${fmt(d.bl, 2)}m）`); });
+  bx.innerHTML = rows.join('<br>');
+}
+function toggleDim(on) {
+  dimOn = on == null ? !dimOn : on; $('dimAll').classList.toggle('on', dimOn);
+  $('dimAll').textContent = dimOn ? '寸法を隠す' : '寸法をすべて表示';
+  draw2(); rebuild3(true); updateDimBox();
 }
 function build3() {
   const THREE = T.THREE, grp = T.grp;
@@ -2100,6 +2183,7 @@ function build3() {
     const fr = cp.concat([cp[0]]).map(p => new THREE.Vector3(p[0], 0.04, -p[1]));
     grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(fr), new THREE.LineBasicMaterial({ color: 0xffffff })));
   });
+  build3Dims();
   setSun();
 }
 
