@@ -1434,7 +1434,8 @@ $('ptsApply').onclick = () => {
 async function resolveShort(u) {
   const bases = [];
   if (/^https?:$/.test(location.protocol) && /^(127\.0\.0\.1|localhost)$/.test(location.hostname)) bases.push('');
-  bases.push('http://127.0.0.1:8841');
+  bases.push('https://livin-shortlink.arrch-zumen.workers.dev'); // Cloudflareの変換役（02_work/worker。Googleマップのリンクだけたどる）
+  bases.push('http://127.0.0.1:8841'); // 予備：このPCの server.js
   for (const b of bases) {
     try {
       const r = await fetch(`${b}/resolve?u=${encodeURIComponent(u)}`);
